@@ -1,0 +1,163 @@
+@model ChampionsLeague.Models.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin Overview";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Admin Console</h1>
+        <p class="page-subtitle">Competition operations, match management, and club administration</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="post" asp-action="SeedDemoData" onsubmit="return confirm('Seed official stages and sample tournament data?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <svg class="icon icon-sm"><use href="#icon-database" /></svg>
+                Seed Sample Data
+            </button>
+        </form>
+        <a asp-action="Matches" class="btn btn-primary btn-sm">
+            <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
+            Schedule Match
+        </a>
+    </div>
+</div>
+
+<div class="metric-grid mb-4">
+    <a asp-action="Teams" class="metric-tile text-decoration-none"><div class="metric-label">Teams</div><div class="metric-value">@Model.TeamsCount</div></a>
+    <a asp-action="People" class="metric-tile text-decoration-none"><div class="metric-label">Players</div><div class="metric-value">@Model.PlayersCount</div></a>
+    <a asp-action="People" class="metric-tile text-decoration-none"><div class="metric-label">Coaches / Refs</div><div class="metric-value">@Model.CoachesCount / @Model.RefereesCount</div></a>
+    <a asp-action="Matches" class="metric-tile text-decoration-none"><div class="metric-label">Matches</div><div class="metric-value">@Model.MatchesCount</div></a>
+    <a asp-action="Tickets" class="metric-tile text-decoration-none"><div class="metric-label">Tickets</div><div class="metric-value">@Model.TicketsCount</div></a>
+</div>
+
+<div class="row g-4">
+    <!-- Matches Operations Queue -->
+    <div class="col-lg-7">
+        <div class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">
+                    <svg class="icon"><use href="#icon-calendar" /></svg>
+                    Match Operations
+                </h2>
+                <a asp-action="Matches" class="small text-decoration-none">View all</a>
+            </div>
+            @if (Model.RecentMatches.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Fixture</th><th>Status</th><th class="text-end">Action</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.RecentMatches)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@m.HomeTeamName vs @m.AwayTeamName</div>
+                                        <div class="small text-muted">@m.StageName &middot; @m.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</div>
+                                    </td>
+                                    <td>
+                                        @if (m.IsPlayed)
+                                        {
+                                            <span class="score-chip">@m.HomeGoals - @m.AwayGoals</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill pill-warning">Upcoming</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="MatchManage" asp-route-id="@m.MatchNo" class="btn btn-sm btn-outline-primary">Manage</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    No matches scheduled yet.
+                    <div class="mt-2">
+                        <a asp-action="Matches" class="btn btn-sm btn-primary">Schedule Match</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Right Column: Seasons + Recent Tickets -->
+    <div class="col-lg-5">
+        <div class="surface mb-4">
+            <div class="surface-header">
+                <h2 class="surface-title">
+                    <svg class="icon"><use href="#icon-trophy" /></svg>
+                    Seasons
+                </h2>
+                <a asp-action="Seasons" class="small text-decoration-none">Manage</a>
+            </div>
+            @if (Model.Seasons.Count > 0)
+            {
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Season</th><th class="text-end">Clubs</th><th class="text-end">Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Seasons)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-action="Seasons" asp-route-seasonNo="@s.SeasonNo" class="fw-semibold text-decoration-none text-dark tabular">@s.SeasonName</a>
+                                </td>
+                                <td class="text-end tabular text-muted">@s.TeamCount / 36</td>
+                                <td class="text-end">
+                                    <span class="status-pill @(s.IsFinalized ? "pill-success" : "pill-warning")">
+                                        @(s.IsFinalized ? "Finalized" : "Open")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">No seasons created.</div>
+            }
+        </div>
+
+        <div class="surface">
+            <div class="surface-header">
+                <h2 class="surface-title">
+                    <svg class="icon"><use href="#icon-ticket" /></svg>
+                    Recent Ticket Sales
+                </h2>
+                <a asp-action="Tickets" class="small text-decoration-none">View all</a>
+            </div>
+            @if (Model.RecentTickets.Count > 0)
+            {
+                <table class="data-table">
+                    <tbody>
+                        @foreach (var t in Model.RecentTickets)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold small">@t.MatchLabel</div>
+                                    <div class="small text-muted">@t.FanName &middot; Seat @t.SeatNumber</div>
+                                </td>
+                                <td class="text-end tabular fw-semibold small">&euro;@t.Price.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">No tickets sold yet.</div>
+            }
+        </div>
+    </div>
+</div>

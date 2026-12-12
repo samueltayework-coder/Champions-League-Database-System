@@ -1,0 +1,233 @@
+@model ChampionsLeague.Models.AdminTeamsViewModel
+
+@{
+    ViewData["Title"] = "Admin — Teams & Stadiums";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Teams &amp; Stadiums</h1>
+        <p class="page-subtitle">@Model.Teams.Count clubs &middot; @Model.Stadiums.Count stadiums</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#addStadiumModal">
+            <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
+            Add Stadium
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTeamModal">
+            <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
+            Add Team
+        </button>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-4" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabClubs">Clubs (@Model.Teams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabStadiums">Stadiums (@Model.Stadiums.Count)</button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tabClubs">
+        <div class="surface">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Club</th><th>Country</th><th>Stadium</th><th class="text-end">Capacity</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Teams)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@t.TeamName</td>
+                                <td>@t.CountryName <span class="status-pill pill-info ms-1">UEFA</span></td>
+                                <td class="text-muted">@t.StadiumName</td>
+                                <td class="text-end tabular text-muted">@t.StadiumCapacity.ToString("N0")</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@t.TeamNo" class="btn btn-sm btn-outline-secondary">Squad</a>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary ms-1 edit-team-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editTeamModal"
+                                            data-team-no="@t.TeamNo"
+                                            data-team-name="@t.TeamName"
+                                            data-country-no="@t.CountryNo"
+                                            data-stadium-no="@t.StadiumNo">
+                                        Edit
+                                    </button>
+                                    <form method="post" asp-action="DeleteTeam" class="d-inline ms-1" onsubmit="return confirm('Remove @t.TeamName?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="teamNo" value="@t.TeamNo" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove team">
+                                            <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabStadiums">
+        <div class="surface">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Stadium</th><th>Country</th><th class="text-end">Capacity</th><th class="text-end">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Stadiums)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@s.StadiumName</td>
+                                <td class="text-muted">@s.CountryName</td>
+                                <td class="text-end tabular">@s.Capacity.ToString("N0")</td>
+                                <td class="text-end">
+                                    <form method="post" asp-action="DeleteStadium" class="d-inline" onsubmit="return confirm('Delete @s.StadiumName?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="stadiumNo" value="@s.StadiumNo" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete stadium">
+                                            <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Team Modal -->
+<div class="modal fade" id="addTeamModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="AddTeam">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Add Team</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Team Name</label>
+                        <input type="text" name="teamName" class="form-control" placeholder="e.g. Chelsea FC" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Country</label>
+                        <select name="countryNo" class="form-select" required>
+                            <option value="">Select country</option>
+                            @foreach (var c in Model.Countries)
+                            {
+                                <option value="@c.Id">@c.Name @(c.Flag ? "(UEFA)" : "(Non-UEFA)")</option>
+                            }
+                        </select>
+                        <div class="form-text">UEFA member countries only.</div>
+                    </div>
+                    <div>
+                        <label class="form-label">Home Stadium</label>
+                        <select name="stadiumNo" class="form-select" required>
+                            <option value="">Select stadium</option>
+                            @foreach (var s in Model.Stadiums)
+                            {
+                                <option value="@s.StadiumNo">@s.StadiumName (@s.CountryName)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Team</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Team Modal -->
+<div class="modal fade" id="editTeamModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="UpdateTeam">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="teamNo" id="editTeamNo" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Edit Team</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Team Name</label>
+                        <input type="text" name="teamName" id="editTeamName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Country</label>
+                        <select name="countryNo" id="editTeamCountry" class="form-select" required>
+                            @foreach (var c in Model.Countries)
+                            {
+                                <option value="@c.Id">@c.Name @(c.Flag ? "(UEFA)" : "(Non-UEFA)")</option>
+                            }
+                        </select>
+                        <div class="form-text">UEFA member countries only.</div>
+                    </div>
+                    <div>
+                        <label class="form-label">Home Stadium</label>
+                        <select name="stadiumNo" id="editTeamStadium" class="form-select" required>
+                            @foreach (var s in Model.Stadiums)
+                            {
+                                <option value="@s.StadiumNo">@s.StadiumName (@s.CountryName)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Stadium Modal -->
+<div class="modal fade" id="addStadiumModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="AddStadium">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Add Stadium</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Stadium Name</label>
+                        <input type="text" name="stadiumName" class="form-control" placeholder="e.g. Stamford Bridge" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacity</label>
+                        <input type="number" name="capacity" class="form-control tabular" value="40000" min="0" required />
+                    </div>
+                    <div>
+                        <label class="form-label">Country</label>
+                        <select name="countryNo" class="form-select" required>
+                            <option value="">Select country</option>
+                            @foreach (var c in Model.Countries)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Stadium</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

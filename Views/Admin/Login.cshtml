@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Admin Sign In";
+    string? returnUrl = ViewBag.ReturnUrl;
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="surface">
+            <div class="surface-header">
+                <h1 class="surface-title">
+                    <svg class="icon"><use href="#icon-lock" /></svg>
+                    Admin Console Sign In
+                </h1>
+            </div>
+            <div class="surface-body">
+                <form method="post" asp-controller="Admin" asp-action="Login">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control" autocomplete="username" required autofocus />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" autocomplete="current-password" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 mb-2">Sign In</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100">Return to Fans Portal</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
