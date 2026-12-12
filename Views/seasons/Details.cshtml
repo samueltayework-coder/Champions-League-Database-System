@@ -1,0 +1,174 @@
+@model ChampionsLeague.Models.SeasonDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Season {Model.SeasonName}";
+}
+
+<div class="breadcrumb-mini">
+    <a asp-action="Index">Seasons</a>
+    <span>/</span>
+    <span>@Model.SeasonName</span>
+</div>
+
+<div class="page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h1 class="page-title tabular">@Model.SeasonName</h1>
+            <span class="status-pill @(Model.IsFinalized ? "pill-success" : "pill-warning")">
+                @(Model.IsFinalized ? "Finalized" : "In Progress")
+            </span>
+        </div>
+        <p class="page-subtitle tabular">@Model.Teams.Count / 36 clubs &middot; @Model.Matches.Count matches</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Stats" asp-action="Index" asp-route-seasonNo="@Model.SeasonNo" class="btn btn-primary btn-sm">Season Stats</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">All Seasons</a>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-4" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStandings">Standings</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMatches">Matches (@Model.Matches.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTeams">Clubs (@Model.Teams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabQuotas">Quotas (@Model.CountryQuotas.Count)</button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tabStandings">
+        <div class="surface">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width:48px">#</th>
+                            <th>Club</th>
+                            <th>Country</th>
+                            <th class="text-end">P</th>
+                            <th class="text-end">W</th>
+                            <th class="text-end">D</th>
+                            <th class="text-end">L</th>
+                            <th class="text-end">GF</th>
+                            <th class="text-end">GA</th>
+                            <th class="text-end">GD</th>
+                            <th class="text-end">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int pos = 1; }
+                        @foreach (var row in Model.Standings)
+                        {
+                            <tr>
+                                <td class="tabular text-muted fw-semibold">@(pos++)</td>
+                                <td><a asp-controller="Teams" asp-action="Details" asp-route-id="@row.TeamNo" class="fw-semibold text-decoration-none text-dark">@row.TeamName</a></td>
+                                <td class="text-muted small">@row.CountryName</td>
+                                <td class="text-end tabular">@row.Played</td>
+                                <td class="text-end tabular">@row.Wins</td>
+                                <td class="text-end tabular">@row.Draws</td>
+                                <td class="text-end tabular">@row.Losses</td>
+                                <td class="text-end tabular">@row.GoalsFor</td>
+                                <td class="text-end tabular">@row.GoalsAgainst</td>
+                                <td class="text-end tabular">@(row.GoalDifference > 0 ? $"+{row.GoalDifference}" : row.GoalDifference.ToString())</td>
+                                <td class="text-end tabular fw-bold">@row.Points</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabMatches">
+        <div class="surface">
+            @if (Model.Matches.Count > 0)
+            {
+                foreach (var m in Model.Matches)
+                {
+                    <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="match-row">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>@m.StageName &middot; @m.StadiumName</span>
+                                <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="fw-semibold text-end text-truncate" style="width:39%">@m.HomeTeamName</span>
+                                @if (m.IsPlayed)
+                                {
+                                    <span class="score-chip">@m.HomeGoals - @m.AwayGoals</span>
+                                }
+                                else
+                                {
+                                    <span class="score-chip score-chip-upcoming">vs</span>
+                                }
+                                <span class="fw-semibold text-start text-truncate" style="width:39%">@m.AwayTeamName</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            }
+            else
+            {
+                <div class="empty-state">No matches scheduled for this season.</div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabTeams">
+        <div class="surface">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Club</th><th>Country</th><th>Stadium</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var team in Model.Teams)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@team.TeamName</td>
+                                <td class="text-muted">@team.CountryName</td>
+                                <td class="text-muted">@team.StadiumName</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Teams" asp-action="Details" asp-route-id="@team.TeamNo" class="btn btn-sm btn-outline-secondary">Club</a>
+                                    <a asp-controller="Teams" asp-action="Squad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@Model.SeasonNo" class="btn btn-sm btn-primary ms-1">Squad</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabQuotas">
+        <div class="surface">
+            @if (Model.CountryQuotas.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>UEFA Country</th><th class="text-end">Required</th><th class="text-end">Registered</th><th class="text-end">Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var q in Model.CountryQuotas)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@q.CountryName</td>
+                                    <td class="text-end tabular">@q.RequiredQuota</td>
+                                    <td class="text-end tabular">@q.RegisteredTeams</td>
+                                    <td class="text-end">
+                                        <span class="status-pill @(q.IsSatisfied ? "pill-success" : "pill-danger")">
+                                            @(q.IsSatisfied ? "Met" : $"Short {q.RequiredQuota - q.RegisteredTeams}")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">No country quotas configured.</div>
+            }
+        </div>
+    </div>
+</div>

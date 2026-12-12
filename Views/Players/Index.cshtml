@@ -1,0 +1,89 @@
+@model ChampionsLeague.Models.PlayersDirectoryViewModel
+
+@{
+    ViewData["Title"] = "Players";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Players</h1>
+        <p class="page-subtitle">@Model.Players.Count registered players</p>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Name or nationality..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Position</label>
+            <select name="positionNo" class="form-select">
+                <option value="">All Positions</option>
+                @foreach (var p in Model.Positions)
+                {
+                    <option value="@p.Id" selected="@(Model.PositionNo == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="surface">
+    @if (Model.Players.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Player</th>
+                        <th>Position</th>
+                        <th>Club</th>
+                        <th>Nationality</th>
+                        <th class="text-end">Height</th>
+                        <th class="text-end">Apps</th>
+                        <th class="text-end">Goals</th>
+                        <th class="text-end">Assists</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Players)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">
+                                    @p.FirstName @p.LastName
+                                </a>
+                            </td>
+                            <td><span class="status-pill pill-neutral">@p.PositionName</span></td>
+                            <td>
+                                @if (p.CurrentTeamNo.HasValue)
+                                {
+                                    <a asp-controller="Teams" asp-action="Details" asp-route-id="@p.CurrentTeamNo" class="text-decoration-none">@p.CurrentTeamName</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Unassigned</span>
+                                }
+                            </td>
+                            <td class="text-muted">@p.Nationality</td>
+                            <td class="text-end tabular text-muted">@p.HeightCm cm</td>
+                            <td class="text-end tabular">@p.MatchesPlayed</td>
+                            <td class="text-end tabular fw-semibold">@p.TotalGoals</td>
+                            <td class="text-end tabular">@p.TotalAssists</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">No players match your filters.</div>
+    }
+</div>

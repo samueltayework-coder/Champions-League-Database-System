@@ -1,0 +1,92 @@
+@model ChampionsLeague.Models.StandingsPageViewModel
+
+@{
+    ViewData["Title"] = "League Table";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">League Phase Table</h1>
+        <p class="page-subtitle">UEFA Champions League @Model.SeasonName standings</p>
+    </div>
+
+    @if (Model.Seasons.Count > 1)
+    {
+        <form method="get" class="d-flex align-items-center gap-2">
+            <select name="seasonNo" class="form-select form-select-sm" style="width: 170px;" onchange="this.form.submit()" aria-label="Select season">
+                @foreach (var s in Model.Seasons)
+                {
+                    <option value="@s.SeasonNo" selected="@(s.SeasonNo == Model.SelectedSeasonNo)">@s.SeasonName</option>
+                }
+            </select>
+        </form>
+    }
+</div>
+
+<div class="surface mb-3">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 52px;">Pos</th>
+                    <th>Club</th>
+                    <th class="text-end">P</th>
+                    <th class="text-end">W</th>
+                    <th class="text-end">D</th>
+                    <th class="text-end">L</th>
+                    <th class="text-end">GF</th>
+                    <th class="text-end">GA</th>
+                    <th class="text-end">GD</th>
+                    <th class="text-end">Pts</th>
+                    <th class="text-end">Form</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int rank = 1; }
+                @foreach (var row in Model.Rows)
+                {
+                    var zoneClass = rank <= 8 ? "zone-r16" : (rank <= 24 ? "zone-playoff" : "zone-elim");
+                    <tr class="@zoneClass">
+                        <td class="tabular fw-bold text-muted">@rank</td>
+                        <td>
+                            <a asp-controller="Teams" asp-action="Details" asp-route-id="@row.TeamNo" class="fw-semibold text-decoration-none text-dark">@row.TeamName</a>
+                            <span class="small text-muted ms-2 d-none d-sm-inline">@row.CountryName</span>
+                        </td>
+                        <td class="text-end tabular">@row.Played</td>
+                        <td class="text-end tabular">@row.Wins</td>
+                        <td class="text-end tabular">@row.Draws</td>
+                        <td class="text-end tabular">@row.Losses</td>
+                        <td class="text-end tabular text-muted">@row.GoalsFor</td>
+                        <td class="text-end tabular text-muted">@row.GoalsAgainst</td>
+                        <td class="text-end tabular fw-medium">@(row.GoalDifference > 0 ? $"+{row.GoalDifference}" : row.GoalDifference.ToString())</td>
+                        <td class="text-end tabular fw-bold">@row.Points</td>
+                        <td class="text-end text-nowrap">
+                            @foreach (var f in row.Form)
+                            {
+                                var fc = f == "W" ? "form-w" : (f == "D" ? "form-d" : "form-l");
+                                <span class="form-dot @fc">@f</span>
+                            }
+                        </td>
+                    </tr>
+                    rank++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Zone Legend -->
+<div class="d-flex flex-wrap gap-4 small text-muted px-1">
+    <div class="d-flex align-items-center gap-2">
+        <span class="zone-swatch zone-swatch-r16"></span>
+        <span>1–8: Round of 16</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="zone-swatch zone-swatch-playoff"></span>
+        <span>9–24: Knockout Phase Play-offs</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="zone-swatch zone-swatch-elim"></span>
+        <span>25–36: Eliminated</span>
+    </div>
+</div>

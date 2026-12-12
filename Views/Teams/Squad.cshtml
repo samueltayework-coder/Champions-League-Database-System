@@ -1,0 +1,81 @@
+@model ChampionsLeague.Models.TeamSquadViewModel
+
+@{
+    ViewData["Title"] = $"{Model.TeamName} Squad";
+}
+
+<div class="breadcrumb-mini">
+    <a asp-action="Index">Teams</a>
+    <span>/</span>
+    <a asp-action="Details" asp-route-id="@Model.TeamNo">@Model.TeamName</a>
+    <span>/</span>
+    <span>Squad</span>
+</div>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.TeamName Squad</h1>
+        <p class="page-subtitle">@Model.CountryName &middot; @Model.StadiumName</p>
+    </div>
+
+    @if (Model.Seasons.Count > 0)
+    {
+        <form method="get" asp-action="Squad" asp-route-id="@Model.TeamNo" class="d-flex align-items-center gap-2">
+            <select name="seasonNo" class="form-select form-select-sm" style="width: 190px;" onchange="this.form.submit()" aria-label="Select season">
+                @foreach (var season in Model.Seasons)
+                {
+                    <option value="@season.SeasonNo" selected="@(Model.SelectedSeasonNo == season.SeasonNo)">
+                        @season.SeasonName @(season.IsFinalized ? "(Finalized)" : "")
+                    </option>
+                }
+            </select>
+        </form>
+    }
+</div>
+
+<div class="surface">
+    @if (Model.Players.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width:64px">No.</th>
+                        <th>Player</th>
+                        <th>Position</th>
+                        <th>Nationality</th>
+                        <th class="text-end">Height</th>
+                        <th class="text-end">DOB</th>
+                        <th class="text-end">Goals</th>
+                        <th class="text-end">Assists</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var player in Model.Players)
+                    {
+                        <tr>
+                            <td class="tabular fw-bold text-muted">#@player.ShirtNumber</td>
+                            <td>
+                                <a asp-controller="Players" asp-action="Details" asp-route-id="@player.PersonNo" class="fw-semibold text-decoration-none text-dark">
+                                    @player.FirstName @player.LastName
+                                </a>
+                            </td>
+                            <td><span class="status-pill pill-neutral">@player.PositionName</span></td>
+                            <td class="text-muted">@player.Nationality</td>
+                            <td class="text-end tabular text-muted">@(player.HeightCm.HasValue ? $"{player.HeightCm} cm" : "—")</td>
+                            <td class="text-end tabular text-muted">@(player.DateOfBirth.HasValue ? player.DateOfBirth.Value.ToString("dd MMM yyyy") : "—")</td>
+                            <td class="text-end tabular fw-semibold">@player.SeasonGoals</td>
+                            <td class="text-end tabular">@player.SeasonAssists</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            No players registered for this season squad.
+        </div>
+    }
+</div>

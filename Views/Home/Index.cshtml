@@ -1,0 +1,295 @@
+@model ChampionsLeague.Models.HomeViewModel
+
+@{
+    ViewData["Title"] = "UEFA Champions League";
+    var leader = Model.TopStandings.FirstOrDefault();
+    var nextBig = Model.FeaturedUpcomingMatch;
+}
+
+<!-- UEFA-Inspired Horizontal Matchday Strip -->
+@if (Model.TickerMatches.Count > 0)
+{
+    <div class="ucl-ticker mb-4" aria-label="Matchday Ticker">
+        @foreach (var m in Model.TickerMatches)
+        {
+            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="ucl-ticker-card">
+                <div class="ucl-ticker-meta">
+                    <span>@(m.IsPlayed ? "FT" : m.MatchDatetime.ToString("dd MMM"))</span>
+                    <span>@(m.IsPlayed ? m.MatchDatetime.ToString("dd MMM") : m.MatchDatetime.ToString("HH:mm"))</span>
+                </div>
+                <div class="ucl-ticker-row">
+                    <span class="text-truncate">@m.HomeTeamName</span>
+                    <span class="tabular fw-bold">@(m.IsPlayed ? m.HomeGoals.ToString() : "–")</span>
+                </div>
+                <div class="ucl-ticker-row">
+                    <span class="text-truncate">@m.AwayTeamName</span>
+                    <span class="tabular fw-bold">@(m.IsPlayed ? m.AwayGoals.ToString() : "–")</span>
+                </div>
+            </a>
+        }
+    </div>
+}
+
+<!-- Editorial Spotlight + Live Top 8 Table -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ucl-spotlight h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="ucl-kicker">UEFA CHAMPIONS LEAGUE &middot; @Model.ActiveSeasonName</div>
+                @if (nextBig != null)
+                {
+                    <h1 class="ucl-spotlight-title mt-2">
+                        @nextBig.HomeTeamName <span class="opacity-50 fw-normal">vs</span> @nextBig.AwayTeamName
+                    </h1>
+                    <p class="ucl-spotlight-sub mb-4">
+                        @nextBig.StageName &middot; @nextBig.StadiumName &middot;
+                        <span class="tabular">@nextBig.MatchDatetime.ToString("dddd, dd MMM yyyy · HH:mm")</span>
+                    </p>
+                }
+                else
+                {
+                    <h1 class="ucl-spotlight-title mt-2">League Phase @Model.ActiveSeasonName</h1>
+                    <p class="ucl-spotlight-sub mb-4">Follow every fixture, standings race, and matchday lineup.</p>
+                }
+
+                @if (leader != null)
+                {
+                    <div class="ucl-leader-strip mb-4">
+                        <div>
+                            <div class="small text-uppercase opacity-75" style="letter-spacing: 0.05em;">Table Leader</div>
+                            <div class="fw-bold fs-5">@leader.TeamName</div>
+                        </div>
+                        <div class="d-flex gap-3 text-center tabular">
+                            <div>
+                                <div class="fw-bold fs-5">@leader.Played</div>
+                                <div class="small opacity-75">P</div>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5">@leader.Wins</div>
+                                <div class="small opacity-75">W</div>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5">@(leader.GoalDifference > 0 ? $"+{leader.GoalDifference}" : leader.GoalDifference.ToString())</div>
+                                <div class="small opacity-75">GD</div>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5 text-info">@leader.Points</div>
+                                <div class="small opacity-75">PTS</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-2">
+                <a asp-controller="Standings" asp-action="Index" class="btn btn-primary">
+                    <svg class="icon icon-sm"><use href="#icon-trophy" /></svg>
+                    Full League Table
+                </a>
+                <a asp-controller="Matches" asp-action="Index" class="btn btn-outline-light">
+                    <svg class="icon icon-sm"><use href="#icon-calendar" /></svg>
+                    All Fixtures
+                </a>
+                @if (nextBig != null)
+                {
+                    <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@nextBig.MatchNo" class="btn btn-outline-light">
+                        <svg class="icon icon-sm"><use href="#icon-ticket" /></svg>
+                        Book Ticket (&euro;@nextBig.TicketPrice.ToString("N0"))
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Top 8 Direct Qualification Mini-Table -->
+    <div class="col-lg-5">
+        <div class="surface h-100 d-flex flex-column">
+            <div class="surface-header">
+                <h2 class="surface-title">
+                    <svg class="icon"><use href="#icon-trophy" /></svg>
+                    Top 8 &middot; Round of 16 Zone
+                </h2>
+                <a asp-controller="Standings" asp-action="Index" class="small text-decoration-none fw-medium">
+                    Full table
+                    <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+                </a>
+            </div>
+            @if (Model.TopStandings.Count > 0)
+            {
+                <div class="table-responsive flex-grow-1">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">#</th>
+                                <th>Club</th>
+                                <th class="text-end">P</th>
+                                <th class="text-end">GD</th>
+                                <th class="text-end">Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int pos = 1; }
+                            @foreach (var row in Model.TopStandings)
+                            {
+                                <tr class="zone-r16">
+                                    <td class="tabular text-muted fw-semibold">@(pos++)</td>
+                                    <td>
+                                        <a asp-controller="Teams" asp-action="Details" asp-route-id="@row.TeamNo" class="fw-semibold text-decoration-none text-dark">@row.TeamName</a>
+                                    </td>
+                                    <td class="text-end tabular text-muted">@row.Played</td>
+                                    <td class="text-end tabular text-muted">@(row.GoalDifference > 0 ? $"+{row.GoalDifference}" : row.GoalDifference.ToString())</td>
+                                    <td class="text-end tabular fw-bold">@row.Points</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">No standings yet.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Latest Results & Next Fixtures -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Latest Results</h2>
+                <a asp-controller="Matches" asp-action="Index" asp-route-status="played" class="small text-decoration-none fw-medium">
+                    All results
+                    <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+                </a>
+            </div>
+            @if (Model.RecentResults.Count > 0)
+            {
+                foreach (var m in Model.RecentResults)
+                {
+                    <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="match-row">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>@m.StageName &middot; @m.StadiumName</span>
+                                <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="fw-semibold text-end text-truncate" style="width: 39%;">@m.HomeTeamName</span>
+                                <span class="score-chip">@m.HomeGoals - @m.AwayGoals</span>
+                                <span class="fw-semibold text-start text-truncate" style="width: 39%;">@m.AwayTeamName</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            }
+            else
+            {
+                <div class="empty-state">No recent results.</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Next Fixtures</h2>
+                <a asp-controller="Matches" asp-action="Index" asp-route-status="upcoming" class="small text-decoration-none fw-medium">
+                    All upcoming
+                    <svg class="icon icon-sm"><use href="#icon-arrow-right" /></svg>
+                </a>
+            </div>
+            @if (Model.UpcomingFixtures.Count > 0)
+            {
+                foreach (var m in Model.UpcomingFixtures)
+                {
+                    <div class="match-row">
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>@m.StadiumName</span>
+                                <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fw-semibold text-decoration-none text-dark">
+                                    @m.HomeTeamName <span class="text-muted fw-normal mx-1">vs</span> @m.AwayTeamName
+                                </a>
+                                <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="btn btn-sm btn-outline-primary text-nowrap tabular">
+                                    &euro;@m.TicketPrice.ToString("N0") &middot; Book
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state">No upcoming fixtures scheduled.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Player Leaders Strip -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Top Scorers</h2>
+                <a asp-controller="Stats" asp-action="Index" class="small text-decoration-none fw-medium">Full stats</a>
+            </div>
+            @if (Model.TopScorers.Count > 0)
+            {
+                <table class="data-table">
+                    <thead><tr><th style="width: 36px;">#</th><th>Player</th><th>Club</th><th class="text-end">Goals</th></tr></thead>
+                    <tbody>
+                        @{ int sr = 1; }
+                        @foreach (var p in Model.TopScorers)
+                        {
+                            <tr>
+                                <td class="tabular text-muted fw-semibold">@(sr++)</td>
+                                <td><a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a></td>
+                                <td class="small text-muted">@p.TeamName</td>
+                                <td class="text-end tabular fw-bold">@p.TotalGoals</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">No scoring data yet.</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Top Assisters</h2>
+                <a asp-controller="Stats" asp-action="Index" class="small text-decoration-none fw-medium">Full stats</a>
+            </div>
+            @if (Model.TopAssisters.Count > 0)
+            {
+                <table class="data-table">
+                    <thead><tr><th style="width: 36px;">#</th><th>Player</th><th>Club</th><th class="text-end">Assists</th></tr></thead>
+                    <tbody>
+                        @{ int ar = 1; }
+                        @foreach (var p in Model.TopAssisters)
+                        {
+                            <tr>
+                                <td class="tabular text-muted fw-semibold">@(ar++)</td>
+                                <td><a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a></td>
+                                <td class="small text-muted">@p.TeamName</td>
+                                <td class="text-end tabular fw-bold">@p.TotalAssists</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">No assist data yet.</div>
+            }
+        </div>
+    </div>
+</div>

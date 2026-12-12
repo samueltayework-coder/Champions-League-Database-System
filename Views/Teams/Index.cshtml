@@ -1,0 +1,77 @@
+@model List<ChampionsLeague.Models.Team>
+
+@{
+    ViewData["Title"] = "Teams";
+    var countries = ViewBag.Countries as List<string> ?? new List<string>();
+    string? search = ViewBag.Search;
+    string? selectedCountry = ViewBag.SelectedCountry;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Teams</h1>
+        <p class="page-subtitle">@Model.Count registered UEFA clubs</p>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Club or stadium name..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Country</label>
+            <select name="country" class="form-select">
+                <option value="">All Countries</option>
+                @foreach (var c in countries)
+                {
+                    <option value="@c" selected="@(selectedCountry == c)">@c</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="surface">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Club</th>
+                    <th>Country</th>
+                    <th>Stadium</th>
+                    <th class="text-end">Capacity</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var team in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@team.TeamNo" class="fw-semibold text-decoration-none text-dark">@team.TeamName</a>
+                        </td>
+                        <td>
+                            <span>@team.CountryName</span>
+                            @if (team.IsUefaMember)
+                            {
+                                <span class="status-pill pill-info ms-1">UEFA</span>
+                            }
+                        </td>
+                        <td class="text-muted">@team.StadiumName</td>
+                        <td class="text-end tabular text-muted">@team.StadiumCapacity.ToString("N0")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@team.TeamNo" class="btn btn-sm btn-outline-secondary">Club</a>
+                            <a asp-action="Squad" asp-route-id="@team.TeamNo" class="btn btn-sm btn-primary ms-1">Squad</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
