@@ -1,0 +1,180 @@
+@using ChampionsLeague.Controllers
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    bool isAdminArea = ctrl.Equals("Admin", StringComparison.OrdinalIgnoreCase);
+    bool isAdminAuth = Context.Session.GetString(AdminAuthorizeAttribute.SessionKey) == "true";
+    bool lockPortalSwitch = ViewData["LockPortalSwitch"] as bool? == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Champions League</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ChampionsLeague.styles.css" asp-append-version="true" />
+</head>
+<body class="app-shell">
+    <partial name="_IconSprite" />
+
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-dark app-navbar">
+            <div class="container">
+                @if (isAdminArea && isAdminAuth)
+                {
+                    <a class="app-brand me-lg-4" asp-controller="Admin" asp-action="Index">
+                        <span class="app-brand-mark">
+                            <svg class="icon"><use href="#icon-crest" /></svg>
+                        </span>
+                        <span>Champions League</span>
+                        <span class="badge bg-light bg-opacity-10 text-white fw-medium ms-1" style="font-size: 0.7rem;">Admin</span>
+                    </a>
+                }
+                else
+                {
+                    <a class="app-brand me-lg-4" asp-controller="Home" asp-action="Index">
+                        <span class="app-brand-mark">
+                            <svg class="icon"><use href="#icon-crest" /></svg>
+                        </span>
+                        <span>Champions League</span>
+                    </a>
+                }
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    @if (isAdminArea && isAdminAuth)
+                    {
+                        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index">Overview</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "Teams" || act == "TeamSquad" ? "active" : "")" asp-controller="Admin" asp-action="Teams">Teams</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "Seasons" ? "active" : "")" asp-controller="Admin" asp-action="Seasons">Seasons</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "People" ? "active" : "")" asp-controller="Admin" asp-action="People">Squads &amp; Staff</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "Matches" || act == "MatchManage" ? "active" : "")" asp-controller="Admin" asp-action="Matches">Matches</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(act == "Tickets" ? "active" : "")" asp-controller="Admin" asp-action="Tickets">Tickets</a>
+                            </li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Overview</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Matches" ? "active" : "")" asp-controller="Matches" asp-action="Index">Matches</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Standings" ? "active" : "")" asp-controller="Standings" asp-action="Index">Table</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Teams" ? "active" : "")" asp-controller="Teams" asp-action="Index">Teams</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Players" ? "active" : "")" asp-controller="Players" asp-action="Index">Players</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Stats" ? "active" : "")" asp-controller="Stats" asp-action="Index">Stats</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link app-nav-link @(ctrl == "Tickets" ? "active" : "")" asp-controller="Tickets" asp-action="Index">Tickets</a>
+                            </li>
+                        </ul>
+                    }
+
+                    <div class="d-flex align-items-center gap-2">
+                        @if (isAdminArea && isAdminAuth)
+                        {
+                            <form method="post" asp-controller="Admin" asp-action="Logout" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-light">Sign Out</button>
+                            </form>
+                        }
+                        else if (!lockPortalSwitch)
+                        {
+                            <div class="portal-switcher" id="portalSwitcher" role="group" aria-label="Portal Switcher">
+                                <a asp-controller="Home" asp-action="Index" class="@(!isAdminArea ? "active" : "")">
+                                    Fans
+                                </a>
+                                <a asp-controller="Admin" asp-action="Index" id="adminPortalLink" class="@(isAdminArea ? "active" : "")">
+                                    <svg class="icon icon-sm"><use href="#icon-lock" /></svg>
+                                    Admin
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container py-4 flex-grow-1">
+        @if (TempData["Success"] is string successMsg)
+        {
+            <div class="feedback-banner feedback-success alert alert-dismissible fade show" role="alert">
+                <div class="d-flex align-items-start gap-2">
+                    <svg class="icon mt-1"><use href="#icon-check" /></svg>
+                    <div>@successMsg</div>
+                </div>
+                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string errorMsg)
+        {
+            <div class="feedback-banner feedback-error alert alert-dismissible fade show" role="alert">
+                <div class="d-flex align-items-start gap-2">
+                    <svg class="icon mt-1"><use href="#icon-alert" /></svg>
+                    <div>@errorMsg</div>
+                </div>
+                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="app-footer py-3">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>UEFA Champions League</span>
+            <div class="d-flex gap-3">
+                @if (isAdminArea && isAdminAuth)
+                {
+                    <a asp-controller="Admin" asp-action="Teams">Teams</a>
+                    <a asp-controller="Admin" asp-action="Seasons">Seasons</a>
+                    <a asp-controller="Admin" asp-action="Matches">Matches</a>
+                }
+                else
+                {
+                    <a asp-controller="Matches" asp-action="Index">Matches</a>
+                    <a asp-controller="Standings" asp-action="Index">Table</a>
+                    <a asp-controller="Stats" asp-action="Index">Stats</a>
+                    <a asp-controller="Tickets" asp-action="Index">Tickets</a>
+                }
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

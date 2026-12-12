@@ -1,0 +1,684 @@
+:root {
+  --bg-canvas: #f7f8fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --brand-navy: #0b1530;
+  --brand-navy-hover: #13224a;
+  --brand-accent: #1d4ed8;
+  --brand-accent-hover: #1e40af;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+}
+
+html {
+  font-size: 14px;
+  min-height: 100%;
+}
+
+body.app-shell {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num, .tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Icons */
+.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+.icon-sm { width: 14px; height: 14px; }
+.icon-lg { width: 20px; height: 20px; }
+
+/* Top Navigation */
+.app-navbar {
+  background-color: var(--brand-navy);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: 58px;
+}
+
+.app-brand {
+  color: #ffffff !important;
+  font-weight: 600;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.app-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-nav-link {
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 0.45rem 0.75rem !important;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.app-nav-link:hover {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.app-nav-link.active {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Segmented Portal Switcher */
+.portal-switcher {
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.portal-switcher a {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  padding: 4px 10px;
+  border-radius: 4px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.portal-switcher a:hover {
+  color: #ffffff;
+}
+
+.portal-switcher a.active {
+  background-color: #ffffff;
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.page-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+  margin: 0.3rem 0 0;
+}
+
+.breadcrumb-mini {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.breadcrumb-mini a {
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.breadcrumb-mini a:hover {
+  color: var(--brand-accent);
+}
+
+/* Surfaces & Panels */
+.surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.surface-header {
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.surface-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.surface-body {
+  padding: 1.15rem;
+}
+
+/* Scoreboard / Overview Dark Band (Restrained, Flat, Architectural) */
+.scoreboard-band {
+  background-color: var(--brand-navy);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  border: 1px solid #1e293b;
+  padding: 1.5rem 1.75rem;
+}
+
+/* Metric Tiles */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+}
+
+.metric-tile {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+}
+
+.metric-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-bottom: 0.25rem;
+}
+
+.metric-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+/* Tables */
+.data-table {
+  width: 100%;
+  margin-bottom: 0;
+  border-collapse: collapse;
+}
+
+.data-table thead th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.65rem 1rem;
+  white-space: nowrap;
+}
+
+.data-table tbody td {
+  padding: 0.72rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* Semantic Status Pills */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill-success { background-color: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.pill-warning { background-color: #fffbeb; color: #92400e; border-color: #fde68a; }
+.pill-danger  { background-color: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.pill-info    { background-color: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.pill-neutral { background-color: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+
+/* Score Pill */
+.score-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 0.25rem 0.65rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-sm);
+  background-color: var(--brand-navy);
+  color: #ffffff;
+}
+
+.score-chip-upcoming {
+  background-color: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+/* Football Discipline Card Chips (Zero Emoji) */
+.card-chip {
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.card-chip-yellow { background-color: #eab308; border: 1px solid #ca8a04; }
+.card-chip-red    { background-color: #dc2626; border: 1px solid #b91c1c; }
+
+/* Sub-navigation Tabs */
+.subnav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 1.5rem;
+  background-color: transparent;
+}
+
+.subnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.subnav-link:hover {
+  color: var(--ink-primary);
+}
+
+.subnav-link.active {
+  color: var(--brand-accent);
+  font-weight: 600;
+  border-bottom-color: var(--brand-accent);
+}
+
+/* Match Row Item */
+.match-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid #f1f5f9;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.12s ease;
+}
+
+.match-row:last-child {
+  border-bottom: 0;
+}
+
+.match-row:hover {
+  background-color: #f8fafc;
+}
+
+/* Buttons */
+.btn {
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-sm {
+  font-size: 0.8rem;
+  padding: 0.32rem 0.68rem;
+}
+
+.btn-primary {
+  background-color: var(--brand-accent);
+  border-color: var(--brand-accent);
+}
+
+.btn-primary:hover {
+  background-color: var(--brand-accent-hover);
+  border-color: var(--brand-accent-hover);
+}
+
+.btn-dark {
+  background-color: var(--brand-navy);
+  border-color: var(--brand-navy);
+}
+
+.btn-dark:hover {
+  background-color: var(--brand-navy-hover);
+  border-color: var(--brand-navy-hover);
+}
+
+/* Forms */
+.form-control, .form-select {
+  border-radius: var(--radius-sm);
+  border-color: var(--border-strong);
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.form-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-bottom: 0.3rem;
+}
+
+.form-text {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* Filter Bar */
+.filter-bar {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Feedback Alerts */
+.feedback-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  margin-bottom: 1.25rem;
+  font-size: 0.88rem;
+}
+
+.feedback-success {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.feedback-error {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* Nav Tabs Refinement */
+.nav-tabs {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.nav-tabs .nav-link {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 0.65rem 1rem;
+  background: transparent;
+}
+
+.nav-tabs .nav-link:hover {
+  color: var(--ink-primary);
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--brand-accent);
+  font-weight: 600;
+  border-bottom-color: var(--brand-accent);
+  background: transparent;
+}
+
+/* Modal Refinement */
+.modal-content {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.14);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 1rem 1.25rem;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding: 0.85rem 1.25rem;
+}
+
+/* Empty State */
+.empty-state {
+  padding: 2.25rem 1rem;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+/* Footer */
+.app-footer {
+  margin-top: auto;
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.app-footer a {
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  color: var(--brand-accent);
+}
+
+/* UEFA-Inspired Matchday Ticker */
+.ucl-ticker {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(175px, 1fr);
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.ucl-ticker-card {
+  display: block;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.8rem;
+  text-decoration: none;
+  color: var(--ink-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ucl-ticker-card:hover {
+  border-color: var(--brand-accent);
+  box-shadow: 0 4px 12px rgba(11, 21, 48, 0.06);
+  color: var(--ink-primary);
+}
+
+.ucl-ticker-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 0.4rem;
+}
+
+.ucl-ticker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* UEFA-Inspired Spotlight Panel */
+.ucl-spotlight {
+  background-color: var(--brand-navy);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  border: 1px solid #162552;
+  padding: 1.75rem;
+  background-image: linear-gradient(135deg, #070e26 0%, #0d1d4f 100%);
+}
+
+.ucl-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+
+.ucl-spotlight-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 0.5rem;
+}
+
+.ucl-spotlight-sub {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ucl-leader-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* League Table Qualification Zones & Form Indicators */
+.data-table tbody tr.zone-r16 td:first-child {
+  box-shadow: inset 3px 0 0 #1d4ed8;
+}
+
+.data-table tbody tr.zone-playoff td:first-child {
+  box-shadow: inset 3px 0 0 #d97706;
+}
+
+.data-table tbody tr.zone-elim td:first-child {
+  box-shadow: inset 3px 0 0 #cbd5e1;
+}
+
+.zone-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.zone-swatch-r16 { background-color: #1d4ed8; }
+.zone-swatch-playoff { background-color: #d97706; }
+.zone-swatch-elim { background-color: #cbd5e1; }
+
+.form-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.form-w { background-color: #dcfce7; color: #166534; }
+.form-d { background-color: #f1f5f9; color: #475569; }
+.form-l { background-color: #fee2e2; color: #991b1b; }
