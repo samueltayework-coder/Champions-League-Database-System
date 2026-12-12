@@ -1,0 +1,114 @@
+@model ChampionsLeague.Models.BuyTicketViewModel
+
+@{
+    ViewData["Title"] = $"Book Ticket — {Model.Match.HomeTeamName} vs {Model.Match.AwayTeamName}";
+    ViewData["LockPortalSwitch"] = true;
+    var remaining = Math.Max(0, Model.Match.StadiumCapacity - Model.Match.TicketsSold);
+}
+
+<div class="breadcrumb-mini">
+    <a asp-action="Index">Tickets</a>
+    <span>/</span>
+    <span>Checkout</span>
+</div>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Match.HomeTeamName vs @Model.Match.AwayTeamName</h1>
+        <p class="page-subtitle">
+            @Model.Match.SeasonName &middot; @Model.Match.StageName &middot; @Model.Match.StadiumName &middot;
+            <span class="tabular">@Model.Match.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span> &middot;
+            <span class="tabular">@remaining.ToString("N0") seats available</span>
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Tickets</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="surface">
+            <div class="surface-header">
+                <h2 class="surface-title">Ticket Checkout</h2>
+                <span class="status-pill pill-info tabular">Official Price: &euro;@Model.Price.ToString("N2")</span>
+            </div>
+            <div class="surface-body">
+                <form method="post" asp-action="Purchase" data-fan-task-form="true">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="fanEmail" class="form-control" placeholder="name@gmail.com" required />
+                        <div class="form-text">Existing fans only need their email. Accepted domains: gmail.com, outlook.com, hotmail.com, yahoo.com.</div>
+                    </div>
+
+                    <div class="p-3 rounded border bg-light mb-3">
+                        <div class="small fw-semibold text-uppercase text-muted mb-2">New Fan Details (Required if first time)</div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name</label>
+                                <input type="text" name="newFirstName" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" name="newLastName" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Nationality</label>
+                                <select name="newNationalityNo" class="form-select">
+                                    <option value="">Select country</option>
+                                    @foreach (var c in Model.Countries)
+                                    {
+                                        <option value="@c.Id">@c.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4 align-items-end">
+                        <div class="col-md-7">
+                            <label class="form-label">Seat Number</label>
+                            <input type="text" name="seatNumber" class="form-control" placeholder="e.g. A-101, VIP-12" required />
+                            <div class="form-text">Must be unique for this match.</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Official Ticket Price</label>
+                            <div class="form-control bg-light tabular fw-bold text-dark" aria-readonly="true">&euro;@Model.Price.ToString("N2")</div>
+                            <div class="form-text">Set by competition administration.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Confirm Booking (&euro;@Model.Price.ToString("N2"))</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="surface">
+            <div class="surface-header">
+                <h2 class="surface-title">Unavailable Seats</h2>
+                <span class="status-pill pill-neutral tabular">@Model.TakenSeats.Count</span>
+            </div>
+            <div class="surface-body">
+                @if (Model.TakenSeats.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var seat in Model.TakenSeats)
+                        {
+                            <span class="status-pill pill-danger tabular">@seat</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted small">All seats are currently open.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
