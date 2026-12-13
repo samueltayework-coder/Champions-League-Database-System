@@ -611,7 +611,7 @@ public class AdminController : Controller
     [HttpPost]
     [AdminAuthorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateTeam(int teamNo, string teamName, int stadiumNo, int countryNo)
+    public async Task<IActionResult> UpdateTeam(int teamNo, string teamName, int stadiumNo, int countryNo, int? returnSeasonNo = null)
     {
         try
         {
@@ -636,13 +636,13 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(Teams));
+        return RedirectToAction(nameof(Teams), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [AdminAuthorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteTeam(int teamNo)
+    public async Task<IActionResult> DeleteTeam(int teamNo, int? returnSeasonNo = null)
     {
         try
         {
@@ -660,7 +660,7 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(Teams));
+        return RedirectToAction(nameof(Teams), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
@@ -1166,8 +1166,8 @@ public class AdminController : Controller
             await cmd.ExecuteNonQueryAsync();
 
             TempData["Success"] = finalize
-                ? "Season finalized successfully."
-                : "Season reopened.";
+                ? "Season finalized and locked. Unlock the season first to make any changes."
+                : "Season unlocked. You can now modify clubs, squads, and matches.";
         }
         catch (PostgresException ex)
         {
@@ -2324,6 +2324,13 @@ public class AdminController : Controller
 
     private static async Task EnsureDefaultStartingLineupAsync(NpgsqlConnection connection, int matchNo, int seasonNo, int homeTeamNo, int awayTeamNo)
     {
+        await using (var lockCmd = new NpgsqlCommand("""SELECT "is_finalized" FROM "Season" WHERE "season_no" = @s;""", connection))
+        {
+            lockCmd.Parameters.AddWithValue("s", seasonNo);
+            var isFinalized = await lockCmd.ExecuteScalarAsync();
+            if (isFinalized is true) return;
+        }
+
         foreach (var teamNo in new[] { homeTeamNo, awayTeamNo })
         {
             const string existsSql = """
@@ -2500,13 +2507,51 @@ public class AdminController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddGoal(int matchNo, int scorerPersonNo, int creditedTeamNo, short goalMinute, string goalType, int? assistPersonNo)
+    public async Task<IActionResult> AddGoal(int matchNo, int scorerPersonNo, short goalMinute, string goalType, int? assistPersonNo)
     {
         try
         {
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
             await using var tx = await connection.BeginTransactionAsync();
+
+            int homeTeamNo, awayTeamNo, scorerTeamNo;
+            const string lookupSql = """
+                SELECT M."home_team_no", M."away_team_no", MP."team_no"
+                FROM "Match" M
+                JOIN "MatchPlayer" MP ON MP."match_no" = M."match_no" AND MP."person_no" = @p
+                WHERE M."match_no" = @m;
+                """;
+            await using (var cmd = new NpgsqlCommand(lookupSql, connection, tx))
+            {
+                cmd.Parameters.AddWithValue("m", matchNo);
+                cmd.Parameters.AddWithValue("p", scorerPersonNo);
+                await using var r = await cmd.ExecuteReaderAsync();
+                if (!await r.ReadAsync())
+                {
+                    TempData["Error"] = "Selected scorer is not in the match lineup.";
+                    return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+                }
+                homeTeamNo = r.GetInt32(0);
+                awayTeamNo = r.GetInt32(1);
+                scorerTeamNo = r.GetInt32(2);
+            }
+
+            bool isNormalGoal = string.Equals(goalType, "Normal", StringComparison.OrdinalIgnoreCase);
+            bool isOwnGoal = string.Equals(goalType, "Own-goal", StringComparison.OrdinalIgnoreCase);
+
+            if (!isNormalGoal && assistPersonNo.HasValue && assistPersonNo.Value > 0)
+            {
+                TempData["Error"] = $"Assists are only allowed for Normal goals (not {goalType}).";
+                return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+            }
+
+            int creditedTeamNo = isOwnGoal
+                ? (scorerTeamNo == homeTeamNo ? awayTeamNo : homeTeamNo)
+                : scorerTeamNo;
+            int? resolvedAssist = isNormalGoal && assistPersonNo.HasValue && assistPersonNo.Value > 0
+                ? assistPersonNo.Value
+                : null;
 
             const string insertGoal = """
                 INSERT INTO "Goal" ("match_no", "team_no", "person_no", "goal_minute", "goal_type", "assist_person_no")
@@ -2519,7 +2564,7 @@ public class AdminController : Controller
                 cmd.Parameters.AddWithValue("p", scorerPersonNo);
                 cmd.Parameters.AddWithValue("min", goalMinute);
                 cmd.Parameters.AddWithValue("type", goalType);
-                cmd.Parameters.Add(new NpgsqlParameter("assist", NpgsqlTypes.NpgsqlDbType.Integer) { Value = assistPersonNo.HasValue && assistPersonNo.Value > 0 ? assistPersonNo.Value : DBNull.Value });
+                cmd.Parameters.Add(new NpgsqlParameter("assist", NpgsqlTypes.NpgsqlDbType.Integer) { Value = resolvedAssist.HasValue ? resolvedAssist.Value : DBNull.Value });
                 await cmd.ExecuteNonQueryAsync();
             }
 

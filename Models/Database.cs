@@ -36,6 +36,7 @@ public class Database
                 "goalMinuteCheck" => "Goal minute must be between 1 and 130.",
                 "goalTypeCheck" => "Goal type must be Normal, Penalty, Set-piece, or Own-goal.",
                 "goalAssistDifferentPlayer" => "A player cannot assist their own goal.",
+                "goalAssistNormalOnlyCheck" => "Assists are only allowed for Normal goals (not Penalty, Set-piece, or Own-goal).",
                 "cardMinuteCheck" => "Card minute must be between 1 and 130.",
                 "cardTypeCheck" => "Card type must be Yellow or Red.",
                 "matchPlayerMinutesCheck" => "Minutes played must be between 0 and 130.",

@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Admin — Teams & Stadiums";
+    var isSelectedSeasonFinalized = Model.SelectedSeasonNo.HasValue &&
+        Model.Seasons.Any(s => s.SeasonNo == Model.SelectedSeasonNo.Value && s.IsFinalized);
 }
 
 <div class="page-header">
@@ -98,13 +100,16 @@
                                                 data-team-no="@t.TeamNo"
                                                 data-team-name="@t.TeamName"
                                                 data-country-no="@t.CountryNo"
-                                                data-stadium-no="@t.StadiumNo">
+                                                data-stadium-no="@t.StadiumNo"
+                                                title="@(isSelectedSeasonFinalized ? "Unlock the season first to edit a team" : "Edit team")"
+                                                disabled="@isSelectedSeasonFinalized">
                                             Edit
                                         </button>
                                         <form method="post" asp-action="DeleteTeam" class="d-inline ms-1" onsubmit="return confirm('Remove @t.TeamName?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="teamNo" value="@t.TeamNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove team">
+                                            <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isSelectedSeasonFinalized ? "Unlock the season first to delete a team" : "Remove team")" disabled="@isSelectedSeasonFinalized">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>
@@ -216,6 +221,7 @@
             <form method="post" asp-action="UpdateTeam">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="teamNo" id="editTeamNo" />
+                <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                 <div class="modal-header">
                     <h5 class="modal-title fw-semibold">Edit Team</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

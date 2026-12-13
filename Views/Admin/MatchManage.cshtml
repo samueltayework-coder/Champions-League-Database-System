@@ -33,7 +33,7 @@
             <form method="post" asp-action="ToggleMatchPlayed">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-                <input type="hidden" name="isPlayed" value="@(!Model.Match.IsPlayed)" />
+                <input type="hidden" name="isPlayed" value="@(Model.Match.IsPlayed ? "false" : "true")" />
                 <button type="submit" class="btn btn-sm @(Model.Match.IsPlayed ? "btn-outline-light" : "btn-primary")">
                     <svg class="icon icon-sm"><use href="#icon-check" /></svg>
                     @(Model.Match.IsPlayed ? "Reopen Fixture" : "Mark Full Time")
@@ -188,7 +188,10 @@
             </div>
             <div class="surface-body border-bottom">
                 <form method="post" asp-action="AddGoal" class="row g-2" id="addGoalForm"
-                      data-home-team="@Model.Match.HomeTeamNo" data-away-team="@Model.Match.AwayTeamNo">
+                      data-home-team="@Model.Match.HomeTeamNo"
+                      data-home-name="@Model.Match.HomeTeamName"
+                      data-away-team="@Model.Match.AwayTeamNo"
+                      data-away-name="@Model.Match.AwayTeamName">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                     <div class="col-md-6">
@@ -201,18 +204,11 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Credited Team</label>
-                        <select name="creditedTeamNo" id="goalTeamSelect" class="form-select form-select-sm" required>
-                            <option value="@Model.Match.HomeTeamNo">@Model.Match.HomeTeamName</option>
-                            <option value="@Model.Match.AwayTeamNo">@Model.Match.AwayTeamName</option>
-                        </select>
-                    </div>
                     <div class="col-md-3">
                         <label class="form-label">Minute</label>
                         <input type="number" name="goalMinute" class="form-control form-control-sm tabular" value="45" min="1" max="130" required />
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">Type</label>
                         <select name="goalType" id="goalTypeSelect" class="form-select form-select-sm" required>
                             <option value="Normal">Normal</option>
@@ -221,18 +217,21 @@
                             <option value="Own-goal">Own-goal</option>
                         </select>
                     </div>
-                    <div class="col-md-5">
-                        <label class="form-label">Assist (Optional)</label>
-                        <select name="assistPersonNo" class="form-select form-select-sm">
+                    <div class="col-md-7">
+                        <label class="form-label">Assist (Normal Goals Only — Same Team)</label>
+                        <select name="assistPersonNo" id="goalAssistSelect" class="form-select form-select-sm">
                             <option value="">None</option>
                             @foreach (var p in Model.Lineup)
                             {
-                                <option value="@p.PersonNo">@p.PlayerName (@p.TeamName)</option>
+                                <option value="@p.PersonNo" data-team="@p.TeamNo">@p.PlayerName (@p.TeamName)</option>
                             }
                         </select>
                     </div>
-                    <div class="col-12 mt-2">
-                        <button type="submit" class="btn btn-sm btn-primary">Record Goal</button>
+                    <div class="col-md-5 d-flex align-items-end justify-content-md-end">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Record Goal</button>
+                    </div>
+                    <div class="col-12">
+                        <span class="small text-muted" id="goalCreditHint">Select a scorer — credited team and eligible teammates update automatically.</span>
                     </div>
                 </form>
             </div>

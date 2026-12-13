@@ -28,25 +28,74 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const goalForm = document.getElementById("addGoalForm");
     const scorerSelect = document.getElementById("goalScorerSelect");
-    const goalTeamSelect = document.getElementById("goalTeamSelect");
     const goalTypeSelect = document.getElementById("goalTypeSelect");
-    if (goalForm && scorerSelect && goalTeamSelect && goalTypeSelect) {
-        const homeTeamId = goalForm.getAttribute("data-home-team");
-        const awayTeamId = goalForm.getAttribute("data-away-team");
+    const goalAssistSelect = document.getElementById("goalAssistSelect");
+    const goalCreditHint = document.getElementById("goalCreditHint");
+    if (goalForm && scorerSelect && goalTypeSelect && goalAssistSelect) {
+        const homeTeamId = goalForm.getAttribute("data-home-team") || "";
+        const homeTeamName = goalForm.getAttribute("data-home-name") || "Home";
+        const awayTeamId = goalForm.getAttribute("data-away-team") || "";
+        const awayTeamName = goalForm.getAttribute("data-away-name") || "Away";
 
-        const syncCreditedTeam = () => {
+        const allAssistPlayers = Array.from(goalAssistSelect.options)
+            .filter((o) => o.value !== "")
+            .map((o) => ({
+                value: o.value,
+                text: o.textContent || "",
+                team: o.getAttribute("data-team") || ""
+            }));
+
+        const syncGoalControls = () => {
+            const scorerId = scorerSelect.value;
             const opt = scorerSelect.options[scorerSelect.selectedIndex];
-            const playerTeam = opt ? opt.getAttribute("data-team") : null;
-            if (!playerTeam) return;
-            if (goalTypeSelect.value === "Own-goal") {
-                goalTeamSelect.value = playerTeam === homeTeamId ? awayTeamId : homeTeamId;
+            const scorerTeam = opt ? (opt.getAttribute("data-team") || "") : "";
+            const goalType = goalTypeSelect.value;
+            const isNormal = goalType === "Normal";
+            const isOwnGoal = goalType === "Own-goal";
+            const prevAssist = goalAssistSelect.value;
+
+            goalAssistSelect.innerHTML = "";
+            const noneOpt = document.createElement("option");
+            noneOpt.value = "";
+            noneOpt.textContent = isNormal ? "None" : `None (${goalType} — no assist)`;
+            goalAssistSelect.appendChild(noneOpt);
+
+            if (!scorerId || !isNormal) {
+                goalAssistSelect.disabled = !isNormal;
+                goalAssistSelect.value = "";
             } else {
-                goalTeamSelect.value = playerTeam;
+                goalAssistSelect.disabled = false;
+                allAssistPlayers.forEach((p) => {
+                    if (p.team === scorerTeam && p.value !== scorerId) {
+                        const o = document.createElement("option");
+                        o.value = p.value;
+                        o.textContent = p.text;
+                        o.setAttribute("data-team", p.team);
+                        goalAssistSelect.appendChild(o);
+                    }
+                });
+                const stillValid = Array.from(goalAssistSelect.options).some((o) => o.value === prevAssist);
+                goalAssistSelect.value = stillValid ? prevAssist : "";
+            }
+
+            if (goalCreditHint) {
+                if (!scorerId) {
+                    goalCreditHint.textContent = "Select a scorer — credited team and eligible teammates update automatically.";
+                } else {
+                    const creditedId = isOwnGoal
+                        ? (scorerTeam === homeTeamId ? awayTeamId : homeTeamId)
+                        : scorerTeam;
+                    const creditedName = creditedId === homeTeamId ? homeTeamName : awayTeamName;
+                    goalCreditHint.textContent = isNormal
+                        ? `Goal will be credited to ${creditedName}.`
+                        : `${goalType} will be credited to ${creditedName} (no assist allowed).`;
+                }
             }
         };
 
-        scorerSelect.addEventListener("change", syncCreditedTeam);
-        goalTypeSelect.addEventListener("change", syncCreditedTeam);
+        scorerSelect.addEventListener("change", syncGoalControls);
+        goalTypeSelect.addEventListener("change", syncGoalControls);
+        syncGoalControls();
     }
 
     document.querySelectorAll(".edit-team-btn").forEach((btn) => {

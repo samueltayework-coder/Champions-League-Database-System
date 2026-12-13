@@ -51,10 +51,10 @@
             <form method="post" asp-action="ToggleFinalizeSeason">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
-                <input type="hidden" name="finalize" value="@(!Model.SelectedSeason.IsFinalized)" />
+                <input type="hidden" name="finalize" value="@(Model.SelectedSeason.IsFinalized ? "false" : "true")" />
                 <button type="submit" class="btn btn-sm @(Model.SelectedSeason.IsFinalized ? "btn-outline-secondary" : "btn-dark")">
                     <svg class="icon icon-sm"><use href="@(Model.SelectedSeason.IsFinalized ? "#icon-unlock" : "#icon-lock")" /></svg>
-                    @(Model.SelectedSeason.IsFinalized ? "Reopen Season" : "Finalize Season")
+                    @(Model.SelectedSeason.IsFinalized ? "Unlock Season" : "Finalize Season")
                 </button>
             </form>
         </div>
@@ -102,25 +102,32 @@
                     <h2 class="surface-title">Registered Clubs</h2>
                     <div class="d-flex align-items-center gap-2">
                         <span class="status-pill pill-info tabular">@Model.RegisteredTeams.Count / 36</span>
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#newClubInSeasonModal">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#newClubInSeasonModal" disabled="@Model.SelectedSeason.IsFinalized">
                             <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
                             Add New Team
                         </button>
                     </div>
                 </div>
                 <div class="surface-body border-bottom">
-                    <form method="post" asp-action="AddTeamToSeason" class="d-flex gap-2">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
-                        <select name="teamNo" class="form-select form-select-sm" required>
-                            <option value="">Register existing club in @Model.SelectedSeason.SeasonName...</option>
-                            @foreach (var t in Model.AvailableTeams)
-                            {
-                                <option value="@t.TeamNo">@t.TeamName (@t.CountryName)</option>
-                            }
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Add Club</button>
-                    </form>
+                    @if (Model.SelectedSeason.IsFinalized)
+                    {
+                        <div class="small text-muted">This season is finalized (locked). Click <strong>Unlock Season</strong> above to add or remove clubs.</div>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="AddTeamToSeason" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
+                            <select name="teamNo" class="form-select form-select-sm" required>
+                                <option value="">Register existing club in @Model.SelectedSeason.SeasonName...</option>
+                                @foreach (var t in Model.AvailableTeams)
+                                {
+                                    <option value="@t.TeamNo">@t.TeamName (@t.CountryName)</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">Add Club</button>
+                        </form>
+                    }
                 </div>
                 <div class="table-responsive" style="max-height: 440px;">
                     <table class="data-table">
@@ -139,7 +146,7 @@
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
                                             <input type="hidden" name="teamNo" value="@t.TeamNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove club">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="@(Model.SelectedSeason.IsFinalized ? "Unlock season to remove clubs" : "Remove club")" disabled="@Model.SelectedSeason.IsFinalized">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>

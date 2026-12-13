@@ -1027,6 +1027,167 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
+.fan-seat-selected-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background-color: var(--paper);
+}
+
+.fan-seat-selected-box.has-seat {
+  border-color: var(--brand);
+  background-color: var(--card);
+}
+
+.fan-seat-selected-code {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.fan-pitch-bar {
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background-color: var(--win);
+  color: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 16px;
+}
+
+.fan-seat-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.fan-section-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.fan-section-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.fan-section-btn.active {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: var(--card);
+}
+
+.fan-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .fan-seat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fan-seat-btn {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background-color: var(--card);
+  color: var(--ink);
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.fan-seat-btn:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.fan-seat-btn:focus-visible {
+  outline: 3px solid var(--pop);
+  outline-offset: 2px;
+}
+
+.fan-seat-btn.is-selected {
+  background-color: var(--pop);
+  border-color: var(--pop);
+  color: var(--card);
+}
+
+.fan-seat-btn:disabled {
+  background-color: var(--paper);
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.fan-seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fan-seat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fan-seat-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.fan-seat-swatch-open {
+  background-color: var(--card);
+  border: 1px solid var(--brand);
+}
+
+.fan-seat-swatch-selected {
+  background-color: var(--pop);
+}
+
+.fan-seat-swatch-taken {
+  background-color: var(--paper);
+  border: 1px dashed var(--muted);
+}
+
 .fan-table-wrap {
   width: 100%;
   overflow-x: auto;

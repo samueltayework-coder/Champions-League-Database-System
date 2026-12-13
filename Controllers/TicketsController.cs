@@ -269,6 +269,12 @@ public class TicketsController : Controller
                 }
             }
 
+            if (string.IsNullOrWhiteSpace(seatNumber))
+            {
+                TempData["Error"] = "Please select a seat from the stadium map before confirming.";
+                return RedirectToAction(nameof(Buy), new { matchNo });
+            }
+
             if (string.IsNullOrWhiteSpace(fanEmail))
             {
                 TempData["Error"] = "Please enter your email address.";

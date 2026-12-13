@@ -4,6 +4,16 @@
     ViewData["Title"] = $"Get Tickets — {Model.Match.HomeTeamName} vs {Model.Match.AwayTeamName}";
     ViewData["LockPortalSwitch"] = true;
     var remaining = Math.Max(0, Model.Match.StadiumCapacity - Model.Match.TicketsSold);
+    var takenSet = new HashSet<string>(Model.TakenSeats, StringComparer.OrdinalIgnoreCase);
+
+    var sections = new List<(string Key, string Label, string Stand, List<string> Seats)>
+    {
+        ("vip", "VIP Box", "Main Hospitality Tier", Enumerable.Range(1, 12).Select(n => $"VIP-{n:D2}").ToList()),
+        ("north", "North · A", "North Stand Lower", Enumerable.Range(101, 20).Select(n => $"A-{n}").ToList()),
+        ("south", "South · B", "South Stand Lower", Enumerable.Range(101, 20).Select(n => $"B-{n}").ToList()),
+        ("east", "East · C", "East Upper Tier", Enumerable.Range(201, 20).Select(n => $"C-{n}").ToList()),
+        ("west", "West · D", "West Upper Tier", Enumerable.Range(201, 20).Select(n => $"D-{n}").ToList())
+    };
 }
 
 <nav class="fan-breadcrumb" aria-label="Breadcrumb">
@@ -26,11 +36,78 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
+        <div class="fan-card">
+            <div class="fan-card-body">
+                <div class="d-flex justify-content-between align-items-baseline mb-3">
+                    <div>
+                        <span class="fan-kicker">Step 1</span>
+                        <h2 class="fan-section-title mt-1">Choose your seat</h2>
+                    </div>
+                    <span class="fan-tag tabular">@Model.TakenSeats.Count taken</span>
+                </div>
+
+                <div class="fan-pitch-bar">Pitch side</div>
+
+                <div class="fan-seat-sections" role="tablist" aria-label="Stadium sections">
+                    @for (int i = 0; i < sections.Count; i++)
+                    {
+                        var sec = sections[i];
+                        var openInSection = sec.Seats.Count(s => !takenSet.Contains(s));
+                        <button type="button"
+                                class="fan-section-btn @(i == 0 ? "active" : "")"
+                                data-section-tab="@sec.Key"
+                                aria-selected="@(i == 0 ? "true" : "false")">
+                            @sec.Label <span class="tabular">(@openInSection)</span>
+                        </button>
+                    }
+                </div>
+
+                @for (int i = 0; i < sections.Count; i++)
+                {
+                    var sec = sections[i];
+                    <div class="fan-seat-panel @(i == 0 ? "" : "d-none")" data-section-panel="@sec.Key">
+                        <div class="fan-entity-meta mb-3">@sec.Stand &mdash; tap any open seat below.</div>
+                        <div class="fan-seat-grid">
+                            @foreach (var seat in sec.Seats)
+                            {
+                                var isTaken = takenSet.Contains(seat);
+                                <button type="button"
+                                        class="fan-seat-btn"
+                                        data-seat-code="@seat"
+                                        data-seat-stand="@sec.Stand"
+                                        disabled="@isTaken"
+                                        aria-label="Seat @seat @(isTaken ? "taken" : "available")">
+                                    @seat
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="fan-seat-legend">
+                    <span class="fan-seat-legend-item">
+                        <span class="fan-seat-swatch fan-seat-swatch-open"></span>
+                        Available
+                    </span>
+                    <span class="fan-seat-legend-item">
+                        <span class="fan-seat-swatch fan-seat-swatch-selected"></span>
+                        Your pick
+                    </span>
+                    <span class="fan-seat-legend-item">
+                        <span class="fan-seat-swatch fan-seat-swatch-taken"></span>
+                        Taken
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
         <div class="fan-ticket-stub">
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
-                    <span class="fan-kicker">Matchday admission</span>
+                    <span class="fan-kicker">Step 2 &middot; Matchday admission</span>
                     <h2 class="fan-section-title mt-1">@Model.Match.HomeTeamName vs @Model.Match.AwayTeamName</h2>
                 </div>
                 <div class="text-md-end">
@@ -41,9 +118,24 @@
 
             <hr class="fan-ticket-divider" />
 
-            <form method="post" asp-action="Purchase" data-fan-task-form="true">
+            <form method="post" asp-action="Purchase" id="ticketPurchaseForm" data-fan-task-form="true">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                <input type="hidden" name="seatNumber" id="selectedSeatInput" value="" />
+
+                <div class="mb-4">
+                    <label class="fan-label d-block mb-2">Selected seat</label>
+                    <div class="fan-seat-selected-box" id="selectedSeatBox">
+                        <div>
+                            <div class="fan-seat-selected-code" id="selectedSeatCode">None yet</div>
+                            <div class="fan-entity-meta" id="selectedSeatStand">Pick an available seat from the stadium map.</div>
+                        </div>
+                        <span class="fan-tag" id="selectedSeatBadge">Required</span>
+                    </div>
+                    <div class="form-text d-none" id="seatPickError" style="color: var(--pop); font-weight: 600;">
+                        Please choose a seat from the map on the left before confirming.
+                    </div>
+                </div>
 
                 <div class="mb-4">
                     <label class="fan-label d-block mb-1">Email address</label>
@@ -75,12 +167,6 @@
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="fan-label d-block mb-1">Pick your seat</label>
-                    <input type="text" name="seatNumber" class="form-control" placeholder="e.g. A-101, B12, VIP-12" required />
-                    <div class="form-text">Each seat number can only be sold once for this match. Official price is fixed by competition administration.</div>
-                </div>
-
                 <div class="d-flex flex-wrap gap-3 align-items-center">
                     <button type="submit" class="fan-btn fan-btn-primary">Confirm ticket &mdash; &euro;@Model.Price.ToString("N2")</button>
                     <a asp-action="Index" class="fan-btn fan-btn-secondary">Cancel</a>
@@ -88,30 +174,61 @@
             </form>
         </div>
     </div>
-
-    <div class="col-lg-5">
-        <div class="fan-card">
-            <div class="fan-card-body">
-                <div class="d-flex justify-content-between align-items-baseline mb-3">
-                    <h2 class="fan-section-title">Already taken</h2>
-                    <span class="fan-tag tabular">@Model.TakenSeats.Count</span>
-                </div>
-
-                @if (Model.TakenSeats.Count > 0)
-                {
-                    <p class="fan-entity-meta mb-3">These seats are booked. Pick a different number for your ticket.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach (var seat in Model.TakenSeats)
-                        {
-                            <span class="fan-seat-chip">@seat</span>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <p class="fan-entity-meta mb-0">Every seat in the ground is still open. Take your pick.</p>
-                }
-            </div>
-        </div>
-    </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tabs = document.querySelectorAll('[data-section-tab]');
+            const panels = document.querySelectorAll('[data-section-panel]');
+            const seatButtons = document.querySelectorAll('.fan-seat-btn:not(:disabled)');
+            const seatInput = document.getElementById('selectedSeatInput');
+            const seatCodeEl = document.getElementById('selectedSeatCode');
+            const seatStandEl = document.getElementById('selectedSeatStand');
+            const seatBoxEl = document.getElementById('selectedSeatBox');
+            const seatBadgeEl = document.getElementById('selectedSeatBadge');
+            const seatErrorEl = document.getElementById('seatPickError');
+            const form = document.getElementById('ticketPurchaseForm');
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    const key = tab.getAttribute('data-section-tab');
+                    tabs.forEach(function (t) {
+                        const active = t === tab;
+                        t.classList.toggle('active', active);
+                        t.setAttribute('aria-selected', active ? 'true' : 'false');
+                    });
+                    panels.forEach(function (p) {
+                        p.classList.toggle('d-none', p.getAttribute('data-section-panel') !== key);
+                    });
+                });
+            });
+
+            seatButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    seatButtons.forEach(function (b) { b.classList.remove('is-selected'); });
+                    btn.classList.add('is-selected');
+                    const code = btn.getAttribute('data-seat-code') || '';
+                    const stand = btn.getAttribute('data-seat-stand') || '';
+                    seatInput.value = code;
+                    seatCodeEl.textContent = code;
+                    seatStandEl.textContent = stand;
+                    seatBoxEl.classList.add('has-seat');
+                    seatBadgeEl.textContent = 'Selected';
+                    seatBadgeEl.classList.add('fan-tag-win');
+                    seatErrorEl.classList.add('d-none');
+                });
+            });
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    if (!seatInput.value) {
+                        e.preventDefault();
+                        seatErrorEl.classList.remove('d-none');
+                        seatBoxEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }
+        })();
+    </script>
+}
