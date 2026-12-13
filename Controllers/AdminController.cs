@@ -18,7 +18,6 @@ public class AdminController : Controller
         _configuration = configuration;
     }
 
-    // ==================== AUTHENTICATION ====================
     [HttpGet]
     public IActionResult Login(string? returnUrl)
     {
@@ -59,7 +58,6 @@ public class AdminController : Controller
         return RedirectToAction("Index", "Home");
     }
 
-    // ==================== 1. ADMIN DASHBOARD ====================
     [AdminAuthorize]
     public async Task<IActionResult> Index()
     {
@@ -104,12 +102,15 @@ public class AdminController : Controller
 
         const string seasonsSql = """
             SELECT S."season_no", S."season_name", S."is_finalized",
-                   (SELECT COUNT(*) FROM "SeasonTeam" ST WHERE ST."season_no" = S."season_no"),
-                   (SELECT COUNT(*) FROM "Match" M WHERE M."season_no" = S."season_no"),
-                   (SELECT COUNT(*) FROM "Match" M WHERE M."season_no" = S."season_no" AND M."is_played" = TRUE)
+                   (SELECT COUNT(*) FROM "SeasonTeam" ST WHERE ST."season_no" = S."season_no") AS team_count,
+                   (SELECT COUNT(*) FROM "Match" M WHERE M."season_no" = S."season_no") AS match_count,
+                   (SELECT COUNT(*) FROM "Match" M WHERE M."season_no" = S."season_no" AND M."is_played" = TRUE) AS played_count
             FROM "Season" S
-            ORDER BY S."season_no" DESC
-            LIMIT 5;
+            ORDER BY
+                (SELECT COUNT(*) FROM "SeasonTeam" ST WHERE ST."season_no" = S."season_no") DESC,
+                S."is_finalized" DESC,
+                S."season_name" DESC
+            LIMIT 6;
             """;
         await using (var cmd = new NpgsqlCommand(seasonsSql, connection))
         await using (var r = await cmd.ExecuteReaderAsync())
@@ -211,26 +212,43 @@ public class AdminController : Controller
         return View(model);
     }
 
-    // ==================== 2. TEAMS & STADIUMS ====================
     [AdminAuthorize]
-    public async Task<IActionResult> Teams()
+    public async Task<IActionResult> Search(string? q, string? category)
     {
-        var model = new AdminTeamsViewModel();
+        var trimmed = (q ?? string.Empty).Trim();
+        var cat = string.IsNullOrWhiteSpace(category) ? "all" : category.Trim().ToLowerInvariant();
+
+        var model = new AdminSearchViewModel
+        {
+            Query = trimmed,
+            Category = cat
+        };
+
+        if (string.IsNullOrEmpty(trimmed))
+            return View(model);
+
+        var pattern = $"%{trimmed}%";
 
         await using var connection = _database.GetConnection();
         await connection.OpenAsync();
 
-        const string teamsSql = """
-            SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
-                   T."country_no", C."Country_name", C."is_uefa_member"
-            FROM "Team" T
-            JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
-            JOIN "Country" C ON C."Country_no" = T."country_no"
-            ORDER BY T."team_name";
-            """;
-        await using (var cmd = new NpgsqlCommand(teamsSql, connection))
-        await using (var r = await cmd.ExecuteReaderAsync())
+        if (cat is "all" or "teams")
         {
+            const string teamsSql = """
+                SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
+                       T."country_no", C."Country_name", C."is_uefa_member"
+                FROM "Team" T
+                JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
+                JOIN "Country" C ON C."Country_no" = T."country_no"
+                WHERE T."team_name" ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                   OR S."stadium_name" ILIKE @q
+                ORDER BY T."team_name"
+                LIMIT 50;
+                """;
+            await using var cmd = new NpgsqlCommand(teamsSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
             {
                 model.Teams.Add(new Team
@@ -244,6 +262,276 @@ public class AdminController : Controller
                     CountryName = r.GetString(6),
                     IsUefaMember = r.GetBoolean(7)
                 });
+            }
+        }
+
+        if (cat is "all" or "players")
+        {
+            const string playersSql = """
+                SELECT PE."person_no", PE."first_name", PE."last_name", PE."nationality_no", C."Country_name",
+                       P."position_no", POS."position_name", P."height_cm",
+                       (SELECT T."team_name"
+                        FROM "SeasonPlayer" SP
+                        JOIN "Team" T ON T."team_no" = SP."team_no"
+                        WHERE SP."person_no" = P."person_no"
+                        ORDER BY SP."season_no" DESC
+                        LIMIT 1) AS club_name
+                FROM "Player" P
+                JOIN "Person" PE ON PE."person_no" = P."person_no"
+                JOIN "Position" POS ON POS."position_no" = P."position_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                WHERE (PE."first_name" || ' ' || PE."last_name") ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                   OR POS."position_name" ILIKE @q
+                   OR EXISTS (
+                       SELECT 1 FROM "SeasonPlayer" SP
+                       JOIN "Team" T ON T."team_no" = SP."team_no"
+                       WHERE SP."person_no" = P."person_no" AND T."team_name" ILIKE @q
+                   )
+                ORDER BY PE."last_name", PE."first_name"
+                LIMIT 60;
+                """;
+            await using var cmd = new NpgsqlCommand(playersSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                model.Players.Add(new PlayerListItem
+                {
+                    PersonNo = r.GetInt32(0),
+                    FirstName = r.GetString(1),
+                    LastName = r.GetString(2),
+                    NationalityNo = r.GetInt32(3),
+                    Nationality = r.GetString(4),
+                    PositionNo = r.GetInt32(5),
+                    PositionName = r.GetString(6),
+                    HeightCm = r.GetInt16(7),
+                    CurrentTeamName = r.IsDBNull(8) ? null : r.GetString(8)
+                });
+            }
+        }
+
+        if (cat is "all" or "coaches")
+        {
+            const string coachesSql = """
+                SELECT CO."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
+                       CO."team_no", T."team_name", CO."coach_role", CO."license_level"
+                FROM "Coach" CO
+                JOIN "Person" PE ON PE."person_no" = CO."person_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                JOIN "Team" T ON T."team_no" = CO."team_no"
+                WHERE (PE."first_name" || ' ' || PE."last_name") ILIKE @q
+                   OR T."team_name" ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                   OR CO."coach_role" ILIKE @q
+                   OR CO."license_level" ILIKE @q
+                ORDER BY T."team_name", PE."last_name"
+                LIMIT 50;
+                """;
+            await using var cmd = new NpgsqlCommand(coachesSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                model.Coaches.Add(new CoachAdminRow
+                {
+                    PersonNo = r.GetInt32(0),
+                    FullName = r.GetString(1),
+                    Nationality = r.GetString(2),
+                    TeamNo = r.GetInt32(3),
+                    TeamName = r.GetString(4),
+                    CoachRole = r.GetString(5),
+                    LicenseLevel = r.GetString(6)
+                });
+            }
+        }
+
+        if (cat is "all" or "referees")
+        {
+            const string refSql = """
+                SELECT RF."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
+                       RF."referee_category", RF."fifa_since_year",
+                       (SELECT COUNT(*) FROM "MatchReferee" MR WHERE MR."person_no" = RF."person_no")
+                FROM "Referee" RF
+                JOIN "Person" PE ON PE."person_no" = RF."person_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                WHERE (PE."first_name" || ' ' || PE."last_name") ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                   OR RF."referee_category" ILIKE @q
+                ORDER BY PE."last_name", PE."first_name"
+                LIMIT 50;
+                """;
+            await using var cmd = new NpgsqlCommand(refSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                model.Referees.Add(new RefereeAdminRow
+                {
+                    PersonNo = r.GetInt32(0),
+                    FullName = r.GetString(1),
+                    Nationality = r.GetString(2),
+                    RefereeCategory = r.GetString(3),
+                    FifaSinceYear = r.IsDBNull(4) ? null : r.GetInt16(4),
+                    MatchesOfficiated = Convert.ToInt32(r.GetInt64(5))
+                });
+            }
+        }
+
+        if (cat is "all" or "fans")
+        {
+            const string fansSql = """
+                SELECT F."person_no", PE."first_name", PE."last_name", F."email", C."Country_name",
+                       (SELECT COUNT(*) FROM "Ticket" TK WHERE TK."fan_no" = F."person_no")
+                FROM "Fan" F
+                JOIN "Person" PE ON PE."person_no" = F."person_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                WHERE (PE."first_name" || ' ' || PE."last_name") ILIKE @q
+                   OR F."email" ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                ORDER BY PE."last_name", PE."first_name"
+                LIMIT 50;
+                """;
+            await using var cmd = new NpgsqlCommand(fansSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                model.Fans.Add(new FanAccountInfo
+                {
+                    PersonNo = r.GetInt32(0),
+                    FirstName = r.GetString(1),
+                    LastName = r.GetString(2),
+                    Email = r.GetString(3),
+                    Nationality = r.GetString(4),
+                    TicketCount = Convert.ToInt32(r.GetInt64(5))
+                });
+            }
+        }
+
+        if (cat is "all" or "stadiums")
+        {
+            const string stadiumsSql = """
+                SELECT S."stadium_no", S."stadium_name", S."capacity", S."country_no", C."Country_name"
+                FROM "Stadium" S
+                JOIN "Country" C ON C."Country_no" = S."country_no"
+                WHERE S."stadium_name" ILIKE @q
+                   OR C."Country_name" ILIKE @q
+                ORDER BY S."stadium_name"
+                LIMIT 50;
+                """;
+            await using var cmd = new NpgsqlCommand(stadiumsSql, connection);
+            cmd.Parameters.AddWithValue("q", pattern);
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                model.Stadiums.Add(new StadiumAdminItem
+                {
+                    StadiumNo = r.GetInt32(0),
+                    StadiumName = r.GetString(1),
+                    Capacity = r.GetInt32(2),
+                    CountryNo = r.GetInt32(3),
+                    CountryName = r.GetString(4)
+                });
+            }
+        }
+
+        return View(model);
+    }
+
+    [AdminAuthorize]
+    public async Task<IActionResult> Teams(int? seasonNo)
+    {
+        var model = new AdminTeamsViewModel();
+
+        await using var connection = _database.GetConnection();
+        await connection.OpenAsync();
+
+        const string seasonsSql = """
+            SELECT S."season_no", S."season_name", S."is_finalized"
+            FROM "Season" S
+            ORDER BY
+                (SELECT COUNT(*) FROM "SeasonTeam" ST WHERE ST."season_no" = S."season_no") DESC,
+                S."season_name" DESC;
+            """;
+        await using (var cmd = new NpgsqlCommand(seasonsSql, connection))
+        await using (var r = await cmd.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+            {
+                model.Seasons.Add(new SeasonOption
+                {
+                    SeasonNo = r.GetInt32(0),
+                    SeasonName = r.GetString(1),
+                    IsFinalized = r.GetBoolean(2)
+                });
+            }
+        }
+
+        if (seasonNo.HasValue)
+        {
+            if (seasonNo.Value == 0)
+            {
+                model.SelectedSeasonNo = 0;
+                model.SelectedSeasonName = "All Registered Clubs";
+
+                const string allTeamsSql = """
+                    SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
+                           T."country_no", C."Country_name", C."is_uefa_member"
+                    FROM "Team" T
+                    JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
+                    JOIN "Country" C ON C."Country_no" = T."country_no"
+                    ORDER BY T."team_name";
+                    """;
+                await using var cmd = new NpgsqlCommand(allTeamsSql, connection);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.Teams.Add(new Team
+                    {
+                        TeamNo = r.GetInt32(0),
+                        TeamName = r.GetString(1),
+                        StadiumNo = r.GetInt32(2),
+                        StadiumName = r.GetString(3),
+                        StadiumCapacity = r.GetInt32(4),
+                        CountryNo = r.GetInt32(5),
+                        CountryName = r.GetString(6),
+                        IsUefaMember = r.GetBoolean(7)
+                    });
+                }
+            }
+            else if (model.Seasons.Any(s => s.SeasonNo == seasonNo.Value))
+            {
+                model.SelectedSeasonNo = seasonNo.Value;
+                model.SelectedSeasonName = model.Seasons.First(s => s.SeasonNo == seasonNo.Value).SeasonName;
+
+                const string seasonTeamsSql = """
+                    SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
+                           T."country_no", C."Country_name", C."is_uefa_member"
+                    FROM "SeasonTeam" ST
+                    JOIN "Team" T ON T."team_no" = ST."team_no"
+                    JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
+                    JOIN "Country" C ON C."Country_no" = T."country_no"
+                    WHERE ST."season_no" = @s
+                    ORDER BY T."team_name";
+                    """;
+                await using var cmd = new NpgsqlCommand(seasonTeamsSql, connection);
+                cmd.Parameters.AddWithValue("s", seasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.Teams.Add(new Team
+                    {
+                        TeamNo = r.GetInt32(0),
+                        TeamName = r.GetString(1),
+                        StadiumNo = r.GetInt32(2),
+                        StadiumName = r.GetString(3),
+                        StadiumCapacity = r.GetInt32(4),
+                        CountryNo = r.GetInt32(5),
+                        CountryName = r.GetString(6),
+                        IsUefaMember = r.GetBoolean(7)
+                    });
+                }
             }
         }
 
@@ -301,7 +589,6 @@ public class AdminController : Controller
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
 
-            // Fires teamUEFACountryTrigger -> checkUEFACountry()!
             const string sql = """
                 INSERT INTO "Team" ("team_name", "stadium_no", "country_no")
                 VALUES (@name, @stadium, @country);
@@ -512,7 +799,6 @@ public class AdminController : Controller
                 }
             }
 
-            // Players not yet assigned to any team in this season
             const string availSql = """
                 SELECT PE."person_no", PE."first_name", PE."last_name", POS."position_name"
                 FROM "Player" P
@@ -671,7 +957,6 @@ public class AdminController : Controller
         return RedirectToAction(nameof(TeamSquad), new { id = teamNo, seasonNo });
     }
 
-    // ==================== 3. SEASONS, TEAMS IN SEASON, QUOTAS & STAGES ====================
     public async Task<IActionResult> Seasons(int? seasonNo)
     {
         var model = new AdminSeasonsViewModel();
@@ -704,7 +989,6 @@ public class AdminController : Controller
             }
         }
 
-        // UEFA member countries only (for Country Quotas & New Team creation)
         const string countriesSql = """
             SELECT "Country_no", "Country_name", "is_uefa_member"
             FROM "Country"
@@ -718,7 +1002,6 @@ public class AdminController : Controller
                 model.Countries.Add(new LookupOption { Id = r.GetInt32(0), Name = r.GetString(1), Flag = r.GetBoolean(2) });
         }
 
-        // Stadiums (for adding a brand-new club directly from Seasons page)
         const string stadiumsSql = """
             SELECT S."stadium_no", S."stadium_name", S."capacity", S."country_no", C."Country_name"
             FROM "Stadium" S
@@ -741,7 +1024,6 @@ public class AdminController : Controller
             }
         }
 
-        // Stages
         const string stagesSql = """SELECT "stage_no", "stage_name" FROM "Stage" ORDER BY "stage_no";""";
         await using (var cmd = new NpgsqlCommand(stagesSql, connection))
         await using (var r = await cmd.ExecuteReaderAsync())
@@ -759,7 +1041,6 @@ public class AdminController : Controller
             model.SelectedSeasonNo = selected.SeasonNo;
             model.SelectedSeason = selected;
 
-            // Registered teams via PostgreSQL function public."getSeasonTeams"(seasonNo)
             const string regTeamsSql = """
                 SELECT GT."team_no", GT."team_name", C."Country_name", STD."stadium_name"
                 FROM public."getSeasonTeams"(@s) GT
@@ -784,7 +1065,6 @@ public class AdminController : Controller
                 }
             }
 
-            // Available teams not yet in this season
             const string availSql = """
                 SELECT T."team_no", T."team_name", C."Country_name"
                 FROM "Team" T
@@ -809,15 +1089,19 @@ public class AdminController : Controller
                 }
             }
 
-            // Quotas
             const string quotasSql = """
-                SELECT Q."Country_no", C."Country_name", Q."quota",
-                       (SELECT COUNT(*) FROM "SeasonTeam" ST JOIN "Team" T ON T."team_no" = ST."team_no"
-                        WHERE ST."season_no" = Q."season_no" AND T."country_no" = Q."Country_no")
-                FROM "SeasonCountryQuota" Q
-                JOIN "Country" C ON C."Country_no" = Q."Country_no"
-                WHERE Q."season_no" = @s
-                ORDER BY Q."quota" DESC, C."Country_name";
+                SELECT
+                    C."Country_no",
+                    C."Country_name",
+                    COUNT(ST."team_no") AS country_quota
+                FROM "SeasonTeam" ST
+                JOIN "Team" T
+                    ON T."team_no" = ST."team_no"
+                JOIN "Country" C
+                    ON C."Country_no" = T."country_no"
+                WHERE ST."season_no" = @s
+                GROUP BY C."Country_no", C."Country_name"
+                ORDER BY country_quota DESC, C."Country_name";
                 """;
             await using (var cmd = new NpgsqlCommand(quotasSql, connection))
             {
@@ -825,15 +1109,16 @@ public class AdminController : Controller
                 await using var r = await cmd.ExecuteReaderAsync();
                 while (await r.ReadAsync())
                 {
+                    var quotaCount = Convert.ToInt32(r.GetInt64(2));
                     var item = new CountryQuotaStatusItem
                     {
                         CountryNo = r.GetInt32(0),
                         CountryName = r.GetString(1),
-                        RequiredQuota = r.GetInt16(2),
-                        RegisteredTeams = Convert.ToInt32(r.GetInt64(3))
+                        RequiredQuota = (short)quotaCount,
+                        RegisteredTeams = quotaCount
                     };
                     model.CountryQuotas.Add(item);
-                    model.TotalQuotaSum += item.RequiredQuota;
+                    model.TotalQuotaSum += quotaCount;
                 }
             }
         }
@@ -874,7 +1159,6 @@ public class AdminController : Controller
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
 
-            // Fires seasonQuotaTrigger -> checkCountryQuotas() when changing FALSE -> TRUE!
             const string sql = """UPDATE "Season" SET "is_finalized" = @val WHERE "season_no" = @id;""";
             await using var cmd = new NpgsqlCommand(sql, connection);
             cmd.Parameters.AddWithValue("val", finalize);
@@ -901,7 +1185,6 @@ public class AdminController : Controller
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
 
-            // Fires seasonTeamLimitTrigger -> checkSeasonTeamLimit() (max 36 teams)!
             const string sql = """INSERT INTO "SeasonTeam" ("season_no", "team_no") VALUES (@s, @t);""";
             await using var cmd = new NpgsqlCommand(sql, connection);
             cmd.Parameters.AddWithValue("s", seasonNo);
@@ -1016,61 +1299,6 @@ public class AdminController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetCountryQuota(int seasonNo, int countryNo, short quota)
-    {
-        try
-        {
-            await using var connection = _database.GetConnection();
-            await connection.OpenAsync();
-
-            // Fires totalCountryQuotaTrigger -> checkTotalCountryQuota() (UEFA-only & total <= 36)!
-            const string sql = """
-                INSERT INTO "SeasonCountryQuota" ("season_no", "Country_no", "quota")
-                VALUES (@s, @c, @q)
-                ON CONFLICT ("season_no", "Country_no")
-                DO UPDATE SET "quota" = EXCLUDED."quota";
-                """;
-            await using var cmd = new NpgsqlCommand(sql, connection);
-            cmd.Parameters.AddWithValue("s", seasonNo);
-            cmd.Parameters.AddWithValue("c", countryNo);
-            cmd.Parameters.AddWithValue("q", quota);
-            await cmd.ExecuteNonQueryAsync();
-
-            TempData["Success"] = "Country quota saved.";
-        }
-        catch (PostgresException ex)
-        {
-            TempData["Error"] = Database.FormatPostgresError(ex);
-        }
-        return RedirectToAction(nameof(Seasons), new { seasonNo });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteCountryQuota(int seasonNo, int countryNo)
-    {
-        try
-        {
-            await using var connection = _database.GetConnection();
-            await connection.OpenAsync();
-
-            const string sql = """DELETE FROM "SeasonCountryQuota" WHERE "season_no" = @s AND "Country_no" = @c;""";
-            await using var cmd = new NpgsqlCommand(sql, connection);
-            cmd.Parameters.AddWithValue("s", seasonNo);
-            cmd.Parameters.AddWithValue("c", countryNo);
-            await cmd.ExecuteNonQueryAsync();
-
-            TempData["Success"] = "Country quota removed.";
-        }
-        catch (PostgresException ex)
-        {
-            TempData["Error"] = Database.FormatPostgresError(ex);
-        }
-        return RedirectToAction(nameof(Seasons), new { seasonNo });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> SeedStages(int? seasonNo)
     {
         try
@@ -1095,7 +1323,6 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Seasons), new { seasonNo });
     }
 
-    // ==================== 4. PEOPLE: PLAYERS, SQUADS, COACHES & REFEREES ====================
     public async Task<IActionResult> People(int? seasonNo)
     {
         var model = new AdminPeopleViewModel();
@@ -1103,7 +1330,6 @@ public class AdminController : Controller
         await using var connection = _database.GetConnection();
         await connection.OpenAsync();
 
-        // Seasons first so we know which season to display in Season Squads tab
         await using (var cmd = new NpgsqlCommand("""SELECT "season_no", "season_name", "is_finalized" FROM "Season" ORDER BY "season_no" DESC;""", connection))
         await using (var r = await cmd.ExecuteReaderAsync())
             while (await r.ReadAsync()) model.Seasons.Add(new SeasonOption { SeasonNo = r.GetInt32(0), SeasonName = r.GetString(1), IsFinalized = r.GetBoolean(2) });
@@ -1114,14 +1340,175 @@ public class AdminController : Controller
         }
         else if (model.Seasons.Count > 0)
         {
-            const string activeSpSeasonSql = """SELECT "season_no" FROM "SeasonPlayer" GROUP BY "season_no" ORDER BY "season_no" DESC LIMIT 1;""";
+            const string activeSpSeasonSql = """SELECT "season_no" FROM "SeasonTeam" GROUP BY "season_no" ORDER BY "season_no" DESC LIMIT 1;""";
             await using var sCmd = new NpgsqlCommand(activeSpSeasonSql, connection);
             var obj = await sCmd.ExecuteScalarAsync();
             model.SelectedSeasonNo = obj != null ? Convert.ToInt32(obj) : model.Seasons[0].SeasonNo;
         }
 
-        // Players
-        const string playersSql = """
+        if (model.SelectedSeasonNo.HasValue)
+        {
+            model.SelectedSeasonName = model.Seasons.FirstOrDefault(s => s.SeasonNo == model.SelectedSeasonNo.Value)?.SeasonName ?? string.Empty;
+
+            const string seasonTeamsSql = """
+                SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
+                       T."country_no", C."Country_name", C."is_uefa_member"
+                FROM "SeasonTeam" ST
+                JOIN "Team" T ON T."team_no" = ST."team_no"
+                JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
+                JOIN "Country" C ON C."Country_no" = T."country_no"
+                WHERE ST."season_no" = @s
+                ORDER BY T."team_name";
+                """;
+            await using (var cmd = new NpgsqlCommand(seasonTeamsSql, connection))
+            {
+                cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.SeasonTeams.Add(new Team
+                    {
+                        TeamNo = r.GetInt32(0),
+                        TeamName = r.GetString(1),
+                        StadiumNo = r.GetInt32(2),
+                        StadiumName = r.GetString(3),
+                        StadiumCapacity = r.GetInt32(4),
+                        CountryNo = r.GetInt32(5),
+                        CountryName = r.GetString(6),
+                        IsUefaMember = r.GetBoolean(7)
+                    });
+                }
+            }
+
+            const string seasonPlayersListSql = """
+                SELECT PE."person_no", PE."first_name", PE."last_name", PE."nationality_no", C."Country_name",
+                       P."position_no", POS."position_name", P."height_cm",
+                       SP."team_no", T."team_name"
+                FROM "SeasonPlayer" SP
+                JOIN "Player" P ON P."person_no" = SP."person_no"
+                JOIN "Person" PE ON PE."person_no" = P."person_no"
+                JOIN "Position" POS ON POS."position_no" = P."position_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                JOIN "Team" T ON T."team_no" = SP."team_no"
+                WHERE SP."season_no" = @s
+                ORDER BY PE."last_name", PE."first_name";
+                """;
+            await using (var cmd = new NpgsqlCommand(seasonPlayersListSql, connection))
+            {
+                cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.Players.Add(new PlayerListItem
+                    {
+                        PersonNo = r.GetInt32(0),
+                        FirstName = r.GetString(1),
+                        LastName = r.GetString(2),
+                        NationalityNo = r.GetInt32(3),
+                        Nationality = r.GetString(4),
+                        PositionNo = r.GetInt32(5),
+                        PositionName = r.GetString(6),
+                        HeightCm = r.GetInt16(7),
+                        CurrentTeamNo = r.GetInt32(8),
+                        CurrentTeamName = r.GetString(9)
+                    });
+                }
+            }
+
+            const string spSql = """
+                SELECT SP."season_no", SE."season_name", SP."team_no", T."team_name",
+                       SP."person_no", PE."first_name" || ' ' || PE."last_name", POS."position_name", SP."shirt_number"
+                FROM "SeasonPlayer" SP
+                JOIN "Season" SE ON SE."season_no" = SP."season_no"
+                JOIN "Team" T ON T."team_no" = SP."team_no"
+                JOIN "Person" PE ON PE."person_no" = SP."person_no"
+                JOIN "Player" P ON P."person_no" = SP."person_no"
+                JOIN "Position" POS ON POS."position_no" = P."position_no"
+                WHERE SP."season_no" = @s
+                ORDER BY T."team_name", SP."shirt_number";
+                """;
+            await using (var cmd = new NpgsqlCommand(spSql, connection))
+            {
+                cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.SeasonPlayers.Add(new SeasonPlayerAdminRow
+                    {
+                        SeasonNo = r.GetInt32(0),
+                        SeasonName = r.GetString(1),
+                        TeamNo = r.GetInt32(2),
+                        TeamName = r.GetString(3),
+                        PersonNo = r.GetInt32(4),
+                        PlayerName = r.GetString(5),
+                        PositionName = r.GetString(6),
+                        ShirtNumber = r.GetInt16(7)
+                    });
+                }
+            }
+
+            const string coachesSql = """
+                SELECT CO."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
+                       CO."team_no", T."team_name", CO."coach_role", CO."license_level"
+                FROM "Coach" CO
+                JOIN "SeasonTeam" ST ON ST."team_no" = CO."team_no" AND ST."season_no" = @s
+                JOIN "Person" PE ON PE."person_no" = CO."person_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                JOIN "Team" T ON T."team_no" = CO."team_no"
+                ORDER BY T."team_name", PE."last_name";
+                """;
+            await using (var cmd = new NpgsqlCommand(coachesSql, connection))
+            {
+                cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.Coaches.Add(new CoachAdminRow
+                    {
+                        PersonNo = r.GetInt32(0),
+                        FullName = r.GetString(1),
+                        Nationality = r.GetString(2),
+                        TeamNo = r.GetInt32(3),
+                        TeamName = r.GetString(4),
+                        CoachRole = r.GetString(5),
+                        LicenseLevel = r.GetString(6)
+                    });
+                }
+            }
+
+            const string refSql = """
+                SELECT RF."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
+                       RF."referee_category", RF."fifa_since_year",
+                       COUNT(DISTINCT MR."match_no")
+                FROM "Referee" RF
+                JOIN "MatchReferee" MR ON MR."person_no" = RF."person_no"
+                JOIN "Match" M ON M."match_no" = MR."match_no" AND M."season_no" = @s
+                JOIN "Person" PE ON PE."person_no" = RF."person_no"
+                JOIN "Country" C ON C."Country_no" = PE."nationality_no"
+                GROUP BY RF."person_no", PE."first_name", PE."last_name", C."Country_name",
+                         RF."referee_category", RF."fifa_since_year"
+                ORDER BY PE."last_name";
+                """;
+            await using (var cmd = new NpgsqlCommand(refSql, connection))
+            {
+                cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    model.Referees.Add(new RefereeAdminRow
+                    {
+                        PersonNo = r.GetInt32(0),
+                        FullName = r.GetString(1),
+                        Nationality = r.GetString(2),
+                        RefereeCategory = r.GetString(3),
+                        FifaSinceYear = r.IsDBNull(4) ? null : r.GetInt16(4),
+                        MatchesOfficiated = Convert.ToInt32(r.GetInt64(5))
+                    });
+                }
+            }
+        }
+
+        const string allPlayersSql = """
             SELECT PE."person_no", PE."first_name", PE."last_name", PE."nationality_no", C."Country_name", P."position_no", POS."position_name", P."height_cm"
             FROM "Player" P
             JOIN "Person" PE ON PE."person_no" = P."person_no"
@@ -1129,12 +1516,12 @@ public class AdminController : Controller
             JOIN "Country" C ON C."Country_no" = PE."nationality_no"
             ORDER BY PE."last_name", PE."first_name";
             """;
-        await using (var cmd = new NpgsqlCommand(playersSql, connection))
+        await using (var cmd = new NpgsqlCommand(allPlayersSql, connection))
         await using (var r = await cmd.ExecuteReaderAsync())
         {
             while (await r.ReadAsync())
             {
-                model.Players.Add(new PlayerListItem
+                model.AllPlayers.Add(new PlayerListItem
                 {
                     PersonNo = r.GetInt32(0),
                     FirstName = r.GetString(1),
@@ -1148,94 +1535,6 @@ public class AdminController : Controller
             }
         }
 
-        // SeasonPlayers filtered by SelectedSeasonNo
-        if (model.SelectedSeasonNo.HasValue)
-        {
-            const string spSql = """
-                SELECT SP."season_no", SE."season_name", SP."team_no", T."team_name",
-                       SP."person_no", PE."first_name" || ' ' || PE."last_name", POS."position_name", SP."shirt_number"
-                FROM "SeasonPlayer" SP
-                JOIN "Season" SE ON SE."season_no" = SP."season_no"
-                JOIN "Team" T ON T."team_no" = SP."team_no"
-                JOIN "Person" PE ON PE."person_no" = SP."person_no"
-                JOIN "Player" P ON P."person_no" = SP."person_no"
-                JOIN "Position" POS ON POS."position_no" = P."position_no"
-                WHERE SP."season_no" = @s
-                ORDER BY T."team_name", SP."shirt_number";
-                """;
-            await using var cmd = new NpgsqlCommand(spSql, connection);
-            cmd.Parameters.AddWithValue("s", model.SelectedSeasonNo.Value);
-            await using var r = await cmd.ExecuteReaderAsync();
-            while (await r.ReadAsync())
-            {
-                model.SeasonPlayers.Add(new SeasonPlayerAdminRow
-                {
-                    SeasonNo = r.GetInt32(0),
-                    SeasonName = r.GetString(1),
-                    TeamNo = r.GetInt32(2),
-                    TeamName = r.GetString(3),
-                    PersonNo = r.GetInt32(4),
-                    PlayerName = r.GetString(5),
-                    PositionName = r.GetString(6),
-                    ShirtNumber = r.GetInt16(7)
-                });
-            }
-        }
-
-        // Coaches
-        const string coachesSql = """
-            SELECT CO."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
-                   CO."team_no", T."team_name", CO."coach_role", CO."license_level"
-            FROM "Coach" CO
-            JOIN "Person" PE ON PE."person_no" = CO."person_no"
-            JOIN "Country" C ON C."Country_no" = PE."nationality_no"
-            JOIN "Team" T ON T."team_no" = CO."team_no"
-            ORDER BY T."team_name", PE."last_name";
-            """;
-        await using (var cmd = new NpgsqlCommand(coachesSql, connection))
-        await using (var r = await cmd.ExecuteReaderAsync())
-        {
-            while (await r.ReadAsync())
-            {
-                model.Coaches.Add(new CoachAdminRow
-                {
-                    PersonNo = r.GetInt32(0),
-                    FullName = r.GetString(1),
-                    Nationality = r.GetString(2),
-                    TeamNo = r.GetInt32(3),
-                    TeamName = r.GetString(4),
-                    CoachRole = r.GetString(5),
-                    LicenseLevel = r.GetString(6)
-                });
-            }
-        }
-
-        // Referees
-        const string refSql = """
-            SELECT RF."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
-                   RF."referee_category", RF."fifa_since_year"
-            FROM "Referee" RF
-            JOIN "Person" PE ON PE."person_no" = RF."person_no"
-            JOIN "Country" C ON C."Country_no" = PE."nationality_no"
-            ORDER BY PE."last_name";
-            """;
-        await using (var cmd = new NpgsqlCommand(refSql, connection))
-        await using (var r = await cmd.ExecuteReaderAsync())
-        {
-            while (await r.ReadAsync())
-            {
-                model.Referees.Add(new RefereeAdminRow
-                {
-                    PersonNo = r.GetInt32(0),
-                    FullName = r.GetString(1),
-                    Nationality = r.GetString(2),
-                    RefereeCategory = r.GetString(3),
-                    FifaSinceYear = r.IsDBNull(4) ? null : r.GetInt16(4)
-                });
-            }
-        }
-
-        // Lookups
         await using (var cmd = new NpgsqlCommand("""SELECT "Country_no", "Country_name" FROM "Country" ORDER BY "Country_name";""", connection))
         await using (var r = await cmd.ExecuteReaderAsync())
             while (await r.ReadAsync()) model.Countries.Add(new LookupOption { Id = r.GetInt32(0), Name = r.GetString(1) });
@@ -1253,7 +1552,7 @@ public class AdminController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddPlayer(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, int positionNo, short heightCm)
+    public async Task<IActionResult> AddPlayer(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, int positionNo, short heightCm, int? returnSeasonNo = null)
     {
         try
         {
@@ -1291,12 +1590,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdatePlayer(int personNo, string firstName, string lastName, int nationalityNo, int positionNo, short heightCm)
+    public async Task<IActionResult> UpdatePlayer(int personNo, string firstName, string lastName, int nationalityNo, int positionNo, short heightCm, int? returnSeasonNo = null)
     {
         try
         {
@@ -1338,7 +1637,7 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
@@ -1367,7 +1666,7 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo });
     }
 
     [HttpPost]
@@ -1392,12 +1691,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeletePlayer(int personNo)
+    public async Task<IActionResult> DeletePlayer(int personNo, int? returnSeasonNo = null)
     {
         try
         {
@@ -1422,12 +1721,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddCoach(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, int teamNo, string coachRole, string licenseLevel)
+    public async Task<IActionResult> AddCoach(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, int teamNo, string coachRole, string licenseLevel, int? returnSeasonNo = null)
     {
         try
         {
@@ -1469,12 +1768,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteCoach(int personNo)
+    public async Task<IActionResult> DeleteCoach(int personNo, int? returnSeasonNo = null)
     {
         try
         {
@@ -1499,12 +1798,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddReferee(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, string refereeCategory, short? fifaSinceYear)
+    public async Task<IActionResult> AddReferee(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, string refereeCategory, short? fifaSinceYear, int? returnSeasonNo = null)
     {
         try
         {
@@ -1545,12 +1844,12 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteReferee(int personNo)
+    public async Task<IActionResult> DeleteReferee(int personNo, int? returnSeasonNo = null)
     {
         try
         {
@@ -1575,10 +1874,9 @@ public class AdminController : Controller
         {
             TempData["Error"] = Database.FormatPostgresError(ex);
         }
-        return RedirectToAction(nameof(People));
+        return RedirectToAction(nameof(People), new { seasonNo = returnSeasonNo });
     }
 
-    // ==================== 5. MATCHES, RESULTS, LINEUPS, GOALS, CARDS & REFEREES ====================
     public async Task<IActionResult> Matches()
     {
         var model = new AdminMatchesViewModel();
@@ -1654,12 +1952,22 @@ public class AdminController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateMatch(int seasonNo, int stageNo, int homeTeamNo, int awayTeamNo, int stadiumNo, DateTime matchDatetime, bool isPlayed)
+    public async Task<IActionResult> CreateMatch(int seasonNo, int stageNo, int homeTeamNo, int awayTeamNo, int? stadiumNo, DateTime matchDatetime, bool isPlayed)
     {
         try
         {
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
+
+            int resolvedStadiumNo = stadiumNo ?? 0;
+            if (resolvedStadiumNo <= 0)
+            {
+                const string homeStdSql = """SELECT "stadium_no" FROM "Team" WHERE "team_no" = @ht;""";
+                await using var stdCmd = new NpgsqlCommand(homeStdSql, connection);
+                stdCmd.Parameters.AddWithValue("ht", homeTeamNo);
+                var obj = await stdCmd.ExecuteScalarAsync();
+                if (obj != null) resolvedStadiumNo = Convert.ToInt32(obj);
+            }
 
             const string sql = """
                 INSERT INTO "Match" ("season_no", "stage_no", "home_team_no", "away_team_no", "stadium_no", "match_datetime", "is_played")
@@ -1671,12 +1979,14 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("st", stageNo);
             cmd.Parameters.AddWithValue("ht", homeTeamNo);
             cmd.Parameters.AddWithValue("at", awayTeamNo);
-            cmd.Parameters.AddWithValue("std", stadiumNo);
+            cmd.Parameters.AddWithValue("std", resolvedStadiumNo);
             cmd.Parameters.AddWithValue("dt", matchDatetime);
             cmd.Parameters.AddWithValue("played", isPlayed);
             var matchNo = Convert.ToInt32(await cmd.ExecuteScalarAsync());
 
-            TempData["Success"] = $"Match #{matchNo} created! You can now manage lineups, goals, cards, and officials.";
+            await EnsureDefaultStartingLineupAsync(connection, matchNo, seasonNo, homeTeamNo, awayTeamNo);
+
+            TempData["Success"] = $"Match #{matchNo} created with default starting lineups loaded! You can now edit lineups, goals, cards, and officials.";
             return RedirectToAction(nameof(MatchManage), new { id = matchNo });
         }
         catch (PostgresException ex)
@@ -1716,7 +2026,6 @@ public class AdminController : Controller
         await using var connection = _database.GetConnection();
         await connection.OpenAsync();
 
-        // Match header
         const string matchSql = """
             SELECT
                 M."match_no", M."season_no", SE."season_name",
@@ -1765,7 +2074,8 @@ public class AdminController : Controller
             };
         }
 
-        // Lineup via PostgreSQL function public."getMatchLineup"
+        await EnsureDefaultStartingLineupAsync(connection, id, model.Match.SeasonNo, model.Match.HomeTeamNo, model.Match.AwayTeamNo);
+
         const string lineupSql = """
             SELECT L."person_no", PE."first_name" || ' ' || PE."last_name", POS."position_name",
                    COALESCE(SP."shirt_number", 0::smallint), L."team_no", T."team_name",
@@ -1801,7 +2111,6 @@ public class AdminController : Controller
             }
         }
 
-        // Available SeasonPlayers for Home and Away teams not yet in MatchPlayer
         const string availSql = """
             SELECT SP."season_no", SP."team_no", T."team_name", SP."person_no",
                    PE."first_name" || ' ' || PE."last_name", POS."position_name", SP."shirt_number"
@@ -1839,7 +2148,6 @@ public class AdminController : Controller
             }
         }
 
-        // Goals
         const string goalsSql = """
             SELECT G."goal_no", G."match_no", G."team_no", T."team_name",
                    G."person_no", PE."first_name" || ' ' || PE."last_name",
@@ -1874,7 +2182,6 @@ public class AdminController : Controller
             }
         }
 
-        // Cards
         const string cardsSql = """
             SELECT CA."card_no", CA."match_no", CA."person_no",
                    PE."first_name" || ' ' || PE."last_name",
@@ -1906,7 +2213,6 @@ public class AdminController : Controller
             }
         }
 
-        // Assigned Referees
         const string refSql = """
             SELECT MR."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name",
                    RF."referee_category", RF."fifa_since_year", MR."referee_role"
@@ -1935,7 +2241,6 @@ public class AdminController : Controller
             }
         }
 
-        // All referees for dropdown
         const string allRefSql = """
             SELECT RF."person_no", PE."first_name" || ' ' || PE."last_name", C."Country_name", RF."referee_category", RF."fifa_since_year"
             FROM "Referee" RF
@@ -2017,6 +2322,112 @@ public class AdminController : Controller
         return RedirectToAction(nameof(MatchManage), new { id = matchNo });
     }
 
+    private static async Task EnsureDefaultStartingLineupAsync(NpgsqlConnection connection, int matchNo, int seasonNo, int homeTeamNo, int awayTeamNo)
+    {
+        foreach (var teamNo in new[] { homeTeamNo, awayTeamNo })
+        {
+            const string existsSql = """
+                SELECT COUNT(*) FROM "MatchPlayer"
+                WHERE "match_no" = @m AND "team_no" = @t;
+                """;
+            await using var checkCmd = new NpgsqlCommand(existsSql, connection);
+            checkCmd.Parameters.AddWithValue("m", matchNo);
+            checkCmd.Parameters.AddWithValue("t", teamNo);
+            var existingCount = Convert.ToInt64(await checkCmd.ExecuteScalarAsync());
+            if (existingCount > 0) continue;
+
+            const string insertDefaultXiSql = """
+                WITH ranked AS (
+                    SELECT SP."season_no", SP."team_no", SP."person_no",
+                           ROW_NUMBER() OVER (
+                               ORDER BY CASE WHEN POS."position_name" = 'Goalkeeper' THEN 0 ELSE 1 END,
+                                        SP."shirt_number"
+                           ) AS rn
+                    FROM "SeasonPlayer" SP
+                    JOIN "Player" P ON P."person_no" = SP."person_no"
+                    JOIN "Position" POS ON POS."position_no" = P."position_no"
+                    WHERE SP."season_no" = @s AND SP."team_no" = @t
+                )
+                INSERT INTO "MatchPlayer" ("match_no", "person_no", "is_starter", "minutes_played", "goals", "assists", "season_no", "team_no")
+                SELECT @m, R."person_no", TRUE, 90, 0, 0, R."season_no", R."team_no"
+                FROM ranked R
+                WHERE R.rn <= 11
+                ON CONFLICT ("match_no", "person_no") DO NOTHING;
+                """;
+            await using var insCmd = new NpgsqlCommand(insertDefaultXiSql, connection);
+            insCmd.Parameters.AddWithValue("m", matchNo);
+            insCmd.Parameters.AddWithValue("s", seasonNo);
+            insCmd.Parameters.AddWithValue("t", teamNo);
+            await insCmd.ExecuteNonQueryAsync();
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateMatchPlayer(int matchNo, int oldPersonNo, int newPersonNo, bool isStarter, short minutesPlayed)
+    {
+        try
+        {
+            await using var connection = _database.GetConnection();
+            await connection.OpenAsync();
+
+            if (newPersonNo == oldPersonNo)
+            {
+                const string updateMetaSql = """
+                    UPDATE "MatchPlayer"
+                    SET "is_starter" = @st, "minutes_played" = @min
+                    WHERE "match_no" = @m AND "person_no" = @old;
+                    """;
+                await using var cmd = new NpgsqlCommand(updateMetaSql, connection);
+                cmd.Parameters.AddWithValue("st", isStarter);
+                cmd.Parameters.AddWithValue("min", minutesPlayed);
+                cmd.Parameters.AddWithValue("m", matchNo);
+                cmd.Parameters.AddWithValue("old", oldPersonNo);
+                await cmd.ExecuteNonQueryAsync();
+
+                TempData["Success"] = "Lineup player updated.";
+            }
+            else
+            {
+                const string eventCheckSql = """
+                    SELECT
+                        (SELECT COUNT(*) FROM "Goal" WHERE "match_no" = @m AND ("person_no" = @old OR "assist_person_no" = @old)) +
+                        (SELECT COUNT(*) FROM "Card" WHERE "match_no" = @m AND "person_no" = @old);
+                    """;
+                await using (var chk = new NpgsqlCommand(eventCheckSql, connection))
+                {
+                    chk.Parameters.AddWithValue("m", matchNo);
+                    chk.Parameters.AddWithValue("old", oldPersonNo);
+                    if (Convert.ToInt64(await chk.ExecuteScalarAsync()) > 0)
+                    {
+                        TempData["Error"] = "Cannot replace a player who already has recorded goals, assists, or cards in this match. Delete those match events first.";
+                        return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+                    }
+                }
+
+                const string swapSql = """
+                    UPDATE "MatchPlayer"
+                    SET "person_no" = @newp, "is_starter" = @st, "minutes_played" = @min
+                    WHERE "match_no" = @m AND "person_no" = @old;
+                    """;
+                await using var cmd = new NpgsqlCommand(swapSql, connection);
+                cmd.Parameters.AddWithValue("newp", newPersonNo);
+                cmd.Parameters.AddWithValue("st", isStarter);
+                cmd.Parameters.AddWithValue("min", minutesPlayed);
+                cmd.Parameters.AddWithValue("m", matchNo);
+                cmd.Parameters.AddWithValue("old", oldPersonNo);
+                await cmd.ExecuteNonQueryAsync();
+
+                TempData["Success"] = "Lineup player replaced successfully.";
+            }
+        }
+        catch (PostgresException ex)
+        {
+            TempData["Error"] = Database.FormatPostgresError(ex);
+        }
+        return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AutoLoadSquads(int matchNo)
@@ -2027,20 +2438,34 @@ public class AdminController : Controller
             await connection.OpenAsync();
 
             const string sql = """
+                WITH ranked AS (
+                    SELECT M."match_no", SP."season_no", SP."team_no", SP."person_no",
+                           ROW_NUMBER() OVER (
+                               PARTITION BY SP."team_no"
+                               ORDER BY CASE WHEN POS."position_name" = 'Goalkeeper' THEN 0 ELSE 1 END,
+                                        SP."shirt_number"
+                           ) AS rn
+                    FROM "Match" M
+                    JOIN "SeasonPlayer" SP
+                        ON SP."season_no" = M."season_no"
+                       AND SP."team_no" IN (M."home_team_no", M."away_team_no")
+                    JOIN "Player" P ON P."person_no" = SP."person_no"
+                    JOIN "Position" POS ON POS."position_no" = P."position_no"
+                    WHERE M."match_no" = @m
+                )
                 INSERT INTO "MatchPlayer" ("match_no", "person_no", "is_starter", "minutes_played", "goals", "assists", "season_no", "team_no")
-                SELECT M."match_no", SP."person_no", TRUE, 90, 0, 0, SP."season_no", SP."team_no"
-                FROM "Match" M
-                JOIN "SeasonPlayer" SP
-                    ON SP."season_no" = M."season_no"
-                   AND SP."team_no" IN (M."home_team_no", M."away_team_no")
-                WHERE M."match_no" = @m
+                SELECT R."match_no", R."person_no", TRUE, 90, 0, 0, R."season_no", R."team_no"
+                FROM ranked R
+                WHERE R.rn <= 11
                 ON CONFLICT ("match_no", "person_no") DO NOTHING;
                 """;
             await using var cmd = new NpgsqlCommand(sql, connection);
             cmd.Parameters.AddWithValue("m", matchNo);
             int inserted = await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Loaded {inserted} squad player(s) into the match lineup.";
+            TempData["Success"] = inserted > 0
+                ? $"Loaded {inserted} default starting XI player(s) into the match lineup."
+                : "Default starting XI players are already in the lineup.";
         }
         catch (PostgresException ex)
         {
@@ -2222,8 +2647,40 @@ public class AdminController : Controller
     {
         try
         {
+            var normalizedRole = refereeRole.Trim();
+
             await using var connection = _database.GetConnection();
             await connection.OpenAsync();
+
+            const string roleCheckSql = """
+                SELECT COUNT(*) FROM "MatchReferee"
+                WHERE "match_no" = @m AND LOWER(TRIM("referee_role")) = LOWER(@role);
+                """;
+            await using (var chkRole = new NpgsqlCommand(roleCheckSql, connection))
+            {
+                chkRole.Parameters.AddWithValue("m", matchNo);
+                chkRole.Parameters.AddWithValue("role", normalizedRole);
+                if (Convert.ToInt64(await chkRole.ExecuteScalarAsync()) > 0)
+                {
+                    TempData["Error"] = $"A referee is already assigned as '{normalizedRole}' for this match. Remove the current official before reassigning.";
+                    return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+                }
+            }
+
+            const string refCheckSql = """
+                SELECT COUNT(*) FROM "MatchReferee"
+                WHERE "match_no" = @m AND "person_no" = @p;
+                """;
+            await using (var chkRef = new NpgsqlCommand(refCheckSql, connection))
+            {
+                chkRef.Parameters.AddWithValue("m", matchNo);
+                chkRef.Parameters.AddWithValue("p", personNo);
+                if (Convert.ToInt64(await chkRef.ExecuteScalarAsync()) > 0)
+                {
+                    TempData["Error"] = "This referee is already assigned to another position in this match.";
+                    return RedirectToAction(nameof(MatchManage), new { id = matchNo });
+                }
+            }
 
             const string sql = """
                 INSERT INTO "MatchReferee" ("match_no", "person_no", "referee_role")
@@ -2232,10 +2689,10 @@ public class AdminController : Controller
             await using var cmd = new NpgsqlCommand(sql, connection);
             cmd.Parameters.AddWithValue("m", matchNo);
             cmd.Parameters.AddWithValue("p", personNo);
-            cmd.Parameters.AddWithValue("role", refereeRole.Trim());
+            cmd.Parameters.AddWithValue("role", normalizedRole);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Referee assigned as {refereeRole}.";
+            TempData["Success"] = $"Referee assigned as {normalizedRole}.";
         }
         catch (PostgresException ex)
         {
@@ -2268,7 +2725,6 @@ public class AdminController : Controller
         return RedirectToAction(nameof(MatchManage), new { id = matchNo });
     }
 
-    // ==================== 6. TICKETS & FANS MANAGEMENT ====================
     public async Task<IActionResult> Tickets()
     {
         var model = new AdminTicketsViewModel();
@@ -2413,7 +2869,6 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Tickets));
     }
 
-    // ==================== 7. ONE-CLICK SAFE DEMO DATA SEEDER ====================
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SeedDemoData()
@@ -2424,7 +2879,6 @@ public class AdminController : Controller
             await connection.OpenAsync();
             await using var tx = await connection.BeginTransactionAsync();
 
-            // 1. Ensure 4 valid Stages
             string[] stageNames = ["Qualifying Round", "League Phase", "Knockout", "Final"];
             var stageIds = new Dictionary<string, int>();
             foreach (var st in stageNames)
@@ -2439,7 +2893,6 @@ public class AdminController : Controller
                 stageIds[st] = Convert.ToInt32(await cmd.ExecuteScalarAsync());
             }
 
-            // Ensure there's at least 1 season and grab it
             int seasonNo;
             await using (var cmd = new NpgsqlCommand("""SELECT "season_no" FROM "Season" ORDER BY "season_no" ASC LIMIT 1;""", connection, tx))
             {
@@ -2452,7 +2905,6 @@ public class AdminController : Controller
                 else seasonNo = Convert.ToInt32(res);
             }
 
-            // Pick up to 6 teams already in SeasonTeam for this season
             var teams = new List<(int TeamNo, string Name, int StadiumNo, int CountryNo)>();
             const string pickTeamsSql = """
                 SELECT T."team_no", T."team_name", T."stadium_no", T."country_no"
@@ -2476,7 +2928,6 @@ public class AdminController : Controller
                 return RedirectToAction(nameof(Index));
             }
 
-            // Check if matches already exist so we don't duplicate demo data
             long existingMatches;
             await using (var cmd = new NpgsqlCommand("""SELECT COUNT(*) FROM "Match" WHERE "season_no" = @s;""", connection, tx))
             {
@@ -2491,26 +2942,6 @@ public class AdminController : Controller
                 return RedirectToAction(nameof(Index));
             }
 
-            // 2. Seed sample Country Quotas for top countries represented in SeasonTeam
-            const string quotaSeedSql = """
-                INSERT INTO "SeasonCountryQuota" ("season_no", "Country_no", "quota")
-                SELECT @s, T."country_no", LEAST(COUNT(*)::smallint, 4::smallint)
-                FROM "SeasonTeam" ST
-                JOIN "Team" T ON T."team_no" = ST."team_no"
-                JOIN "Country" C ON C."Country_no" = T."country_no"
-                WHERE ST."season_no" = @s AND C."is_uefa_member" = TRUE
-                GROUP BY T."country_no"
-                ORDER BY COUNT(*) DESC
-                LIMIT 5
-                ON CONFLICT ("season_no", "Country_no") DO NOTHING;
-                """;
-            await using (var cmd = new NpgsqlCommand(quotaSeedSql, connection, tx))
-            {
-                cmd.Parameters.AddWithValue("s", seasonNo);
-                await cmd.ExecuteNonQueryAsync();
-            }
-
-            // 3. Seed Coaches for those teams (if none)
             var coachNames = new[] { ("Ruben", "Amorim"), ("Mikel", "Arteta"), ("Diego", "Simeone"), ("Hansi", "Flick"), ("Vincent", "Kompany"), ("Niko", "Kovac") };
             for (int i = 0; i < teams.Count; i++)
             {
@@ -2524,7 +2955,6 @@ public class AdminController : Controller
                 await cmd.ExecuteNonQueryAsync();
             }
 
-            // 4. Seed 3 Referees
             var refIds = new List<int>();
             var refs = new[] { ("Szymon", "Marciniak", "Elite", (short)2011), ("Clement", "Turpin", "Elite", (short)2010), ("Daniele", "Orsato", "Elite", (short)2010) };
             foreach (var rf in refs)
@@ -2541,7 +2971,6 @@ public class AdminController : Controller
                 refIds.Add(pno);
             }
 
-            // 5. Seed 3 Players per team and register in SeasonPlayer (avoiding shirt collision with existing SeasonPlayer)
             var teamPlayers = new Dictionary<int, List<int>>();
             var sampleRoster = new (string Fn, string Ln, int Pos, short Height, short Shirt)[]
             {
@@ -2570,7 +2999,6 @@ public class AdminController : Controller
                 var team = teams[tIdx];
                 teamPlayers[team.TeamNo] = new List<int>();
 
-                // Include any already-registered SeasonPlayers for this team
                 await using (var cmd = new NpgsqlCommand("""SELECT "person_no" FROM "SeasonPlayer" WHERE "season_no" = @s AND "team_no" = @t;""", connection, tx))
                 {
                     cmd.Parameters.AddWithValue("s", seasonNo);
@@ -2591,7 +3019,6 @@ public class AdminController : Controller
                         await cmd.ExecuteNonQueryAsync();
                     }
 
-                    // Pick an unused shirt number for this team
                     short shirt = sp.Shirt;
                     while (true)
                     {
@@ -2615,7 +3042,6 @@ public class AdminController : Controller
                 }
             }
 
-            // 6. Seed 4 Played Matches + 2 Upcoming Matches
             var matchSpecs = new (int H, int A, string Stage, DateTime Dt, bool Played)[]
             {
                 (0, 1, "League Phase", new DateTime(2026, 9, 16, 20, 0, 0), true),
@@ -2650,7 +3076,6 @@ public class AdminController : Controller
                 }
                 createdMatchNos.Add(matchNo);
 
-                // Assign Main Referee
                 await using (var cmd = new NpgsqlCommand("""
                     INSERT INTO "MatchReferee" ("match_no", "person_no", "referee_role")
                     VALUES (@m, @r, 'Main Referee');
@@ -2663,7 +3088,6 @@ public class AdminController : Controller
 
                 if (ms.Played)
                 {
-                    // Add lineups for both teams
                     var hPlayers = teamPlayers[home.TeamNo];
                     var aPlayers = teamPlayers[away.TeamNo];
                     foreach (var pno in hPlayers)
@@ -2691,7 +3115,6 @@ public class AdminController : Controller
                         await cmd.ExecuteNonQueryAsync();
                     }
 
-                    // Add goals (Normal, Penalty, Set-piece)
                     await InsertGoal(connection, tx, matchNo, home.TeamNo, hPlayers[0], (short)(18 + i * 5), "Normal", hPlayers.Count > 1 ? hPlayers[1] : null);
                     await InsertGoal(connection, tx, matchNo, away.TeamNo, aPlayers[0], (short)(42 + i * 3), "Set-piece", aPlayers.Count > 1 ? aPlayers[1] : null);
                     if (i % 2 == 0)
@@ -2700,7 +3123,6 @@ public class AdminController : Controller
                     }
                     await SyncMatchPlayerGoalAssistCounts(connection, tx, matchNo);
 
-                    // Add cards
                     await using (var cmd = new NpgsqlCommand("""INSERT INTO "Card" ("match_no", "person_no", "card_minute", "card_type") VALUES (@m, @p, @min, 'Yellow');""", connection, tx))
                     {
                         cmd.Parameters.AddWithValue("m", matchNo);
@@ -2718,7 +3140,6 @@ public class AdminController : Controller
                 }
             }
 
-            // 7. Seed 2 Fans + Sample Tickets (strictly matching fanEmailCheck)
             int fan1 = await InsertPerson(connection, tx, "Alex", "Morgan", "Fan", teams[0].CountryNo, new DateTime(1998, 6, 12));
             await using (var cmd = new NpgsqlCommand("""INSERT INTO "Fan" ("person_no", "email") VALUES (@p, 'alex.ucl@gmail.com') ON CONFLICT ("email") DO NOTHING;""", connection, tx))
             {

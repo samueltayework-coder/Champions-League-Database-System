@@ -29,6 +29,9 @@ public class AdminDashboardViewModel
 
 public class AdminTeamsViewModel
 {
+    public int? SelectedSeasonNo { get; set; }
+    public string SelectedSeasonName { get; set; } = string.Empty;
+    public List<SeasonOption> Seasons { get; set; } = new();
     public List<Team> Teams { get; set; } = new();
     public List<StadiumAdminItem> Stadiums { get; set; } = new();
     public List<LookupOption> Countries { get; set; } = new(); // Flag = is_uefa_member
@@ -60,7 +63,10 @@ public class AdminSeasonsViewModel
 public class AdminPeopleViewModel
 {
     public int? SelectedSeasonNo { get; set; }
+    public string SelectedSeasonName { get; set; } = string.Empty;
+    public List<Team> SeasonTeams { get; set; } = new();
     public List<PlayerListItem> Players { get; set; } = new();
+    public List<PlayerListItem> AllPlayers { get; set; } = new();
     public List<SeasonPlayerAdminRow> SeasonPlayers { get; set; } = new();
     public List<CoachAdminRow> Coaches { get; set; } = new();
     public List<RefereeAdminRow> Referees { get; set; } = new();
@@ -100,6 +106,7 @@ public class RefereeAdminRow
     public string Nationality { get; set; } = string.Empty;
     public string RefereeCategory { get; set; } = string.Empty;
     public short? FifaSinceYear { get; set; }
+    public int MatchesOfficiated { get; set; }
 }
 
 public class AdminMatchesViewModel
@@ -144,4 +151,19 @@ public class AdminTeamSquadViewModel
     public List<PlayerListItem> AvailablePlayers { get; set; } = new();
     public List<LookupOption> Countries { get; set; } = new();
     public List<LookupOption> Positions { get; set; } = new();
+}
+
+public class AdminSearchViewModel
+{
+    public string Query { get; set; } = string.Empty;
+    public string Category { get; set; } = "all";
+    public List<Team> Teams { get; set; } = new();
+    public List<PlayerListItem> Players { get; set; } = new();
+    public List<CoachAdminRow> Coaches { get; set; } = new();
+    public List<RefereeAdminRow> Referees { get; set; } = new();
+    public List<FanAccountInfo> Fans { get; set; } = new();
+    public List<StadiumAdminItem> Stadiums { get; set; } = new();
+
+    public int TotalResults =>
+        Teams.Count + Players.Count + Coaches.Count + Referees.Count + Fans.Count + Stadiums.Count;
 }

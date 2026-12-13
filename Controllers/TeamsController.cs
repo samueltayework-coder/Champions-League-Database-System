@@ -13,73 +13,113 @@ public class TeamsController : Controller
         _database = database;
     }
 
-    public async Task<IActionResult> Index(string? search, string? country)
+    public async Task<IActionResult> Index(int? seasonNo, string? search, string? country)
     {
         var teams = new List<Team>();
+        var seasons = new List<SeasonOption>();
+        var countries = new List<string>();
 
         await using var connection = _database.GetConnection();
         await connection.OpenAsync();
 
-        const string sql = """
-            SELECT
-                T."team_no",
-                T."team_name",
-                T."stadium_no",
-                S."stadium_name",
-                S."capacity",
-                T."country_no",
-                C."Country_name",
-                C."is_uefa_member"
-            FROM "Team" T
-            JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
-            JOIN "Country" C ON C."Country_no" = T."country_no"
-            WHERE (@search IS NULL OR T."team_name" ILIKE '%' || @search || '%' OR S."stadium_name" ILIKE '%' || @search || '%')
-              AND (@country IS NULL OR C."Country_name" = @country)
-            ORDER BY T."team_name";
+        const string seasonsSql = """
+            SELECT S."season_no", S."season_name", S."is_finalized"
+            FROM "Season" S
+            ORDER BY
+                (SELECT COUNT(*) FROM "SeasonTeam" ST WHERE ST."season_no" = S."season_no") DESC,
+                S."season_name" DESC;
             """;
-
-        await using (var command = new NpgsqlCommand(sql, connection))
+        await using (var cmd = new NpgsqlCommand(seasonsSql, connection))
+        await using (var r = await cmd.ExecuteReaderAsync())
         {
-            command.Parameters.Add(new NpgsqlParameter("search", NpgsqlTypes.NpgsqlDbType.Text)
+            while (await r.ReadAsync())
             {
-                Value = string.IsNullOrWhiteSpace(search) ? DBNull.Value : search
-            });
-            command.Parameters.Add(new NpgsqlParameter("country", NpgsqlTypes.NpgsqlDbType.Text)
-            {
-                Value = string.IsNullOrWhiteSpace(country) ? DBNull.Value : country
-            });
-
-            await using var reader = await command.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                teams.Add(new Team
+                seasons.Add(new SeasonOption
                 {
-                    TeamNo = reader.GetInt32(0),
-                    TeamName = reader.GetString(1),
-                    StadiumNo = reader.GetInt32(2),
-                    StadiumName = reader.GetString(3),
-                    StadiumCapacity = reader.GetInt32(4),
-                    CountryNo = reader.GetInt32(5),
-                    CountryName = reader.GetString(6),
-                    IsUefaMember = reader.GetBoolean(7)
+                    SeasonNo = r.GetInt32(0),
+                    SeasonName = r.GetString(1),
+                    IsFinalized = r.GetBoolean(2)
                 });
             }
         }
 
-        // Load distinct countries for filter dropdown
-        var countries = new List<string>();
-        const string countrySql = """
-            SELECT DISTINCT C."Country_name"
-            FROM "Team" T
-            JOIN "Country" C ON C."Country_no" = T."country_no"
-            ORDER BY C."Country_name";
-            """;
-        await using (var cmd = new NpgsqlCommand(countrySql, connection))
-        await using (var r = await cmd.ExecuteReaderAsync())
+        string? selectedSeasonName = null;
+        if (seasonNo.HasValue && seasons.Any(s => s.SeasonNo == seasonNo.Value))
         {
-            while (await r.ReadAsync()) countries.Add(r.GetString(0));
+            selectedSeasonName = seasons.First(s => s.SeasonNo == seasonNo.Value).SeasonName;
+
+            const string sql = """
+                SELECT
+                    T."team_no",
+                    T."team_name",
+                    T."stadium_no",
+                    S."stadium_name",
+                    S."capacity",
+                    T."country_no",
+                    C."Country_name",
+                    C."is_uefa_member"
+                FROM "SeasonTeam" ST
+                JOIN "Team" T ON T."team_no" = ST."team_no"
+                JOIN "Stadium" S ON S."stadium_no" = T."stadium_no"
+                JOIN "Country" C ON C."Country_no" = T."country_no"
+                WHERE ST."season_no" = @seasonNo
+                  AND (@search IS NULL OR T."team_name" ILIKE '%' || @search || '%' OR S."stadium_name" ILIKE '%' || @search || '%')
+                  AND (@country IS NULL OR C."Country_name" = @country)
+                ORDER BY T."team_name";
+                """;
+
+            await using (var command = new NpgsqlCommand(sql, connection))
+            {
+                command.Parameters.AddWithValue("seasonNo", seasonNo.Value);
+                command.Parameters.Add(new NpgsqlParameter("search", NpgsqlTypes.NpgsqlDbType.Text)
+                {
+                    Value = string.IsNullOrWhiteSpace(search) ? DBNull.Value : search
+                });
+                command.Parameters.Add(new NpgsqlParameter("country", NpgsqlTypes.NpgsqlDbType.Text)
+                {
+                    Value = string.IsNullOrWhiteSpace(country) ? DBNull.Value : country
+                });
+
+                await using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    teams.Add(new Team
+                    {
+                        TeamNo = reader.GetInt32(0),
+                        TeamName = reader.GetString(1),
+                        StadiumNo = reader.GetInt32(2),
+                        StadiumName = reader.GetString(3),
+                        StadiumCapacity = reader.GetInt32(4),
+                        CountryNo = reader.GetInt32(5),
+                        CountryName = reader.GetString(6),
+                        IsUefaMember = reader.GetBoolean(7)
+                    });
+                }
+            }
+
+            const string countrySql = """
+                SELECT DISTINCT C."Country_name"
+                FROM "SeasonTeam" ST
+                JOIN "Team" T ON T."team_no" = ST."team_no"
+                JOIN "Country" C ON C."Country_no" = T."country_no"
+                WHERE ST."season_no" = @seasonNo
+                ORDER BY C."Country_name";
+                """;
+            await using (var cmd = new NpgsqlCommand(countrySql, connection))
+            {
+                cmd.Parameters.AddWithValue("seasonNo", seasonNo.Value);
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync()) countries.Add(r.GetString(0));
+            }
+        }
+        else
+        {
+            seasonNo = null;
         }
 
+        ViewBag.Seasons = seasons;
+        ViewBag.SelectedSeasonNo = seasonNo;
+        ViewBag.SelectedSeasonName = selectedSeasonName;
         ViewBag.Search = search;
         ViewBag.SelectedCountry = country;
         ViewBag.Countries = countries;
@@ -125,7 +165,6 @@ public class TeamsController : Controller
             };
         }
 
-        // Coaches
         const string coachesSql = """
             SELECT
                 PE."person_no",
@@ -156,7 +195,6 @@ public class TeamsController : Controller
             }
         }
 
-        // Seasons
         const string seasonsSql = """
             SELECT S."season_no", S."season_name", S."is_finalized"
             FROM "SeasonTeam" ST
@@ -179,7 +217,6 @@ public class TeamsController : Controller
             }
         }
 
-        // Recent matches & record
         const string matchesSql = """
             SELECT
                 M."match_no", M."season_no", SE."season_name",
@@ -252,7 +289,6 @@ public class TeamsController : Controller
         await using var connection = _database.GetConnection();
         await connection.OpenAsync();
 
-        // 1. Get the team info
         const string teamSql = """
             SELECT T."team_name", C."Country_name", S."stadium_name"
             FROM "Team" T
@@ -273,7 +309,6 @@ public class TeamsController : Controller
             model.StadiumName = reader.GetString(2);
         }
 
-        // 2. Get seasons in which this team participated
         const string seasonsSql = """
             SELECT S."season_no", S."season_name", S."is_finalized"
             FROM "SeasonTeam" ST
@@ -297,7 +332,6 @@ public class TeamsController : Controller
             }
         }
 
-        // 3. Select a season
         if (model.Seasons.Count > 0)
         {
             var selectedSeason = model.Seasons.FirstOrDefault(s => s.SeasonNo == seasonNo)
@@ -305,7 +339,6 @@ public class TeamsController : Controller
             model.SelectedSeasonNo = selectedSeason.SeasonNo;
         }
 
-        // 4. Get players using PostgreSQL function public."getTeamPlayers"(seasonNo, teamNo)
         if (model.SelectedSeasonNo.HasValue)
         {
             const string playersSql = """

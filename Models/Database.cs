@@ -22,13 +22,11 @@ public class Database
 
     public static string FormatPostgresError(PostgresException ex)
     {
-        // P0001 = RAISE EXCEPTION from database validation rule
         if (ex.SqlState == "P0001")
         {
             return ex.MessageText;
         }
 
-        // 23514 = CHECK constraint violation
         if (ex.SqlState == "23514")
         {
             return ex.ConstraintName switch
@@ -49,13 +47,11 @@ public class Database
                 "fanEmailCheck" => "Fan email must use @gmail.com, @outlook.com, @hotmail.com, or @yahoo.com.",
                 "ticketPriceCheck" => "Ticket price cannot be negative.",
                 "stadiumCapacityCheck" => "Stadium capacity cannot be negative.",
-                "seasonCountryQuotaCheck" => "Country quota cannot be negative.",
                 "stageNameCheck" => "Stage name must be Qualifying Round, League Phase, Knockout, or Final.",
                 _ => ex.MessageText
             };
         }
 
-        // 23505 = UNIQUE constraint violation
         if (ex.SqlState == "23505")
         {
             return ex.ConstraintName switch
@@ -67,14 +63,12 @@ public class Database
                 "fanEmailUnique" => "A fan with this email address is already registered.",
                 "stageNameUnique" => "This stage already exists.",
                 "seasonTeamPK" => "This team is already registered in the selected season.",
-                "seasonCountryQuotaPK" => "A quota for this country in this season already exists.",
                 "matchPlayerPK" => "This player is already in the match lineup.",
                 "matchRefereePK" => "This referee is already assigned to this match.",
                 _ => ex.Detail ?? ex.MessageText
             };
         }
 
-        // 23503 = FOREIGN KEY violation
         if (ex.SqlState == "23503")
         {
             return ex.ConstraintName switch

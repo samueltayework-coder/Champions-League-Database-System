@@ -82,7 +82,6 @@ public class SeasonsController : Controller
         if (model == null)
             return NotFound();
 
-        // Use PostgreSQL function public."getSeasonTeams"(seasonNo)
         const string teamsSql = """
             SELECT
                 GT."team_no",
@@ -112,7 +111,6 @@ public class SeasonsController : Controller
             }
         }
 
-        // Use PostgreSQL function public."getSeasonMatches"(seasonNo)
         const string matchesSql = """
             SELECT
                 GM."match_no",
@@ -168,7 +166,6 @@ public class SeasonsController : Controller
             }
         }
 
-        // Compute League Standings for this season from played matches
         var standingsMap = model.Teams.ToDictionary(
             t => t.TeamNo,
             t => new StandingRow { TeamNo = t.TeamNo, TeamName = t.TeamName, CountryName = t.CountryName }
@@ -203,23 +200,17 @@ public class SeasonsController : Controller
             .ThenBy(s => s.TeamName)
             .ToList();
 
-        // Country quotas status
         const string quotasSql = """
             SELECT
-                Q."Country_no",
+                C."Country_no",
                 C."Country_name",
-                Q."quota",
-                (
-                    SELECT COUNT(*)
-                    FROM "SeasonTeam" ST
-                    JOIN "Team" T ON T."team_no" = ST."team_no"
-                    WHERE ST."season_no" = Q."season_no"
-                      AND T."country_no" = Q."Country_no"
-                )
-            FROM "SeasonCountryQuota" Q
-            JOIN "Country" C ON C."Country_no" = Q."Country_no"
-            WHERE Q."season_no" = @seasonNo
-            ORDER BY Q."quota" DESC, C."Country_name";
+                COUNT(ST."team_no") AS country_quota
+            FROM "SeasonTeam" ST
+            JOIN "Team" T ON T."team_no" = ST."team_no"
+            JOIN "Country" C ON C."Country_no" = T."country_no"
+            WHERE ST."season_no" = @seasonNo
+            GROUP BY C."Country_no", C."Country_name"
+            ORDER BY country_quota DESC, C."Country_name";
             """;
 
         await using (var cmd = new NpgsqlCommand(quotasSql, connection))
@@ -228,12 +219,13 @@ public class SeasonsController : Controller
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
             {
+                var count = Convert.ToInt32(r.GetInt64(2));
                 model.CountryQuotas.Add(new CountryQuotaStatusItem
                 {
                     CountryNo = r.GetInt32(0),
                     CountryName = r.GetString(1),
-                    RequiredQuota = r.GetInt16(2),
-                    RegisteredTeams = Convert.ToInt32(r.GetInt64(3))
+                    RequiredQuota = (short)count,
+                    RegisteredTeams = count
                 });
             }
         }
