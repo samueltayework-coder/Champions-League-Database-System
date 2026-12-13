@@ -47,6 +47,12 @@ public class Database
                 return "Kendi kalesine atılan gol rakip takıma yazılmalıdır.";
             if (msg.Contains("not registered in season", StringComparison.OrdinalIgnoreCase))
                 return "Maçtaki ev sahibi ve deplasman takımlarının her ikisi de bu sezona kayıtlı olmalıdır.";
+            if (msg.Contains("already played match", StringComparison.OrdinalIgnoreCase))
+                return "Oynanmış bir maç için bilet satılamaz.";
+            if (msg.Contains("already started or passed", StringComparison.OrdinalIgnoreCase))
+                return "Başlama saati geçmiş bir maç için bilet satılamaz.";
+            if (msg.Contains("Stadium capacity", StringComparison.OrdinalIgnoreCase))
+                return "Bu maç için stadyum kapasitesi dolmuştur.";
             if (msg.Contains("already assigned", StringComparison.OrdinalIgnoreCase))
                 return "Bu hakem rolü veya hakem bu maça zaten atanmış.";
             return msg;
@@ -85,7 +91,7 @@ public class Database
             return ex.ConstraintName switch
             {
                 "seasonNameUnique" => "Bu isimde bir sezon zaten mevcut.",
-                "seasonPlayerOneTeam" => "Bu oyuncu bu sezonda zaten bir takıma kayıtlı.",
+                "seasonPlayerPK" or "seasonPlayerOneTeam" => "Bu oyuncu bu sezonda zaten bir takıma kayıtlı.",
                 "seasonPlayerShirtUnique" => "Bu forma numarası bu takımda başka bir oyuncu tarafından kullanılıyor.",
                 "ticketSeatUnique" => "Bu koltuk bu maç için zaten satılmış. Lütfen başka bir koltuk seçin.",
                 "fanEmailUnique" => "Bu e-posta adresiyle kayıtlı bir taraftar zaten mevcut.",

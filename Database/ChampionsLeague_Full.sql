@@ -360,6 +360,49 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public."checkTicketSale"() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_is_played      BOOLEAN;
+    v_match_datetime TIMESTAMP;
+    v_capacity       INTEGER;
+    v_sold_count     INTEGER;
+BEGIN
+    SELECT M."is_played", M."match_datetime", S."capacity"
+    INTO v_is_played, v_match_datetime, v_capacity
+    FROM public."Match" M
+    JOIN public."Stadium" S ON S."stadium_no" = M."stadium_no"
+    WHERE M."match_no" = NEW."match_no"
+    FOR UPDATE OF M;
+
+    IF v_is_played IS TRUE THEN
+        RAISE EXCEPTION 'Tickets cannot be sold for an already played match (match_no = %).', NEW."match_no";
+    END IF;
+
+    IF v_match_datetime <= NOW() THEN
+        RAISE EXCEPTION 'Tickets cannot be sold for a match that has already started or passed (match_no = %).', NEW."match_no";
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        SELECT COUNT(*) INTO v_sold_count
+        FROM public."Ticket"
+        WHERE "match_no" = NEW."match_no";
+    ELSE
+        SELECT COUNT(*) INTO v_sold_count
+        FROM public."Ticket"
+        WHERE "match_no" = NEW."match_no"
+          AND "ticket_no" <> OLD."ticket_no";
+    END IF;
+
+    IF v_sold_count >= v_capacity THEN
+        RAISE EXCEPTION 'Stadium capacity (%) reached for match %.', v_capacity, NEW."match_no";
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
 CREATE FUNCTION public."checkUEFACountry"() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -6388,7 +6431,7 @@ SELECT pg_catalog.setval('public."Stage_stage_no_seq"', 4, true);
 
 SELECT pg_catalog.setval('public."Team_team_no_seq"', 36, true);
 
-SELECT pg_catalog.setval('public."Ticket_ticket_no_seq"', 2, true);
+SELECT pg_catalog.setval('public."Ticket_ticket_no_seq"', 3, true);
 
 ALTER TABLE ONLY public."Country"
     ADD CONSTRAINT "CountryNameUnique" UNIQUE ("Country_name");
@@ -6442,13 +6485,13 @@ ALTER TABLE ONLY public."Season"
     ADD CONSTRAINT "seasonPK" PRIMARY KEY (season_no);
 
 ALTER TABLE ONLY public."SeasonPlayer"
-    ADD CONSTRAINT "seasonPlayerOneTeam" UNIQUE (season_no, person_no);
-
-ALTER TABLE ONLY public."SeasonPlayer"
-    ADD CONSTRAINT "seasonPlayerPK" PRIMARY KEY (season_no, team_no, person_no);
+    ADD CONSTRAINT "seasonPlayerPK" PRIMARY KEY (season_no, person_no);
 
 ALTER TABLE ONLY public."SeasonPlayer"
     ADD CONSTRAINT "seasonPlayerShirtUnique" UNIQUE (season_no, team_no, shirt_number);
+
+ALTER TABLE ONLY public."SeasonPlayer"
+    ADD CONSTRAINT "seasonPlayerTeamUnique" UNIQUE (season_no, team_no, person_no);
 
 ALTER TABLE ONLY public."SeasonTeam"
     ADD CONSTRAINT "seasonTeamPK" PRIMARY KEY (season_no, team_no);
@@ -6521,6 +6564,8 @@ CREATE TRIGGER "syncGoalStatsTrigger" AFTER INSERT OR DELETE OR UPDATE ON public
 CREATE TRIGGER "teamFinalizedSeasonLockTrigger" BEFORE DELETE OR UPDATE ON public."Team" FOR EACH ROW EXECUTE FUNCTION public."checkTeamNotInFinalizedSeason"();
 
 CREATE TRIGGER "teamUEFACountryTrigger" BEFORE INSERT OR UPDATE OF country_no ON public."Team" FOR EACH ROW EXECUTE FUNCTION public."checkUEFACountry"();
+
+CREATE TRIGGER "ticketSaleTrigger" BEFORE INSERT OR UPDATE ON public."Ticket" FOR EACH ROW EXECUTE FUNCTION public."checkTicketSale"();
 
 CREATE TRIGGER "uniqueMatchRefereeRoleTrigger" BEFORE INSERT OR UPDATE ON public."MatchReferee" FOR EACH ROW EXECUTE FUNCTION public."checkUniqueMatchRefereeRole"();
 
