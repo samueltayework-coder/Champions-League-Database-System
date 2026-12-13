@@ -1,12 +1,3 @@
---
--- PostgreSQL database dump
---
-
-\restrict V3TAv6BEWCTuE2CGJxTDAI4KsjyiOxVD7ge8mgSOPha7kXYoa6o6JZSX3eDXrrT
-
--- Dumped from database version 18.6
--- Dumped by pg_dump version 18.6
-
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -18,10 +9,6 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
-
---
--- Data for Name: Country; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Country" VALUES (1, 'Albania', true);
 INSERT INTO public."Country" VALUES (2, 'Andorra', true);
@@ -225,11 +212,6 @@ INSERT INTO public."Country" VALUES (199, 'Yemen', false);
 INSERT INTO public."Country" VALUES (200, 'Zambia', false);
 INSERT INTO public."Country" VALUES (201, 'Zimbabwe', false);
 
-
---
--- Data for Name: Season; Type: TABLE DATA; Schema: public; Owner: -
---
-
 INSERT INTO public."Season" VALUES (2, '2025-2026', false);
 INSERT INTO public."Season" VALUES (4, '2020-2021', false);
 INSERT INTO public."Season" VALUES (5, '2021-2022', false);
@@ -238,11 +220,6 @@ INSERT INTO public."Season" VALUES (7, '2023-2024', false);
 INSERT INTO public."Season" VALUES (8, '2024-2025', false);
 INSERT INTO public."Season" VALUES (9, '2027-2028', false);
 INSERT INTO public."Season" VALUES (1, '2026-2027', true);
-
-
---
--- Data for Name: Stadium; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Stadium" VALUES (1, 'Old Trafford', 74158, 14);
 INSERT INTO public."Stadium" VALUES (2, 'OPAP Arena', 33000, 22);
@@ -281,20 +258,10 @@ INSERT INTO public."Stadium" VALUES (34, 'MHPArena', 60469, 20);
 INSERT INTO public."Stadium" VALUES (35, 'Lyse Arena', 16508, 39);
 INSERT INTO public."Stadium" VALUES (36, 'Estadio de la Cerámica', 24500, 50);
 
-
---
--- Data for Name: Stage; Type: TABLE DATA; Schema: public; Owner: -
---
-
 INSERT INTO public."Stage" VALUES (1, 'Qualifying Round');
 INSERT INTO public."Stage" VALUES (2, 'League Phase');
 INSERT INTO public."Stage" VALUES (3, 'Knockout');
 INSERT INTO public."Stage" VALUES (4, 'Final');
-
-
---
--- Data for Name: Team; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Team" VALUES (1, 'Manchester United', 1, 14);
 INSERT INTO public."Team" VALUES (3, 'Arsenal', 3, 14);
@@ -332,11 +299,6 @@ INSERT INTO public."Team" VALUES (34, 'Stuttgart', 34, 20);
 INSERT INTO public."Team" VALUES (35, 'Viking', 35, 39);
 INSERT INTO public."Team" VALUES (36, 'Villarreal', 36, 50);
 INSERT INTO public."Team" VALUES (2, 'AEK Athens', 2, 22);
-
-
---
--- Data for Name: Match; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Match" VALUES (1, 1, 2, 2, 16, 2, '2026-09-08 18:45:00', true);
 INSERT INTO public."Match" VALUES (2, 1, 2, 10, 4, 10, '2026-09-08 18:45:00', true);
@@ -482,11 +444,6 @@ INSERT INTO public."Match" VALUES (141, 1, 2, 35, 34, 35, '2027-01-27 21:00:00',
 INSERT INTO public."Match" VALUES (142, 1, 2, 2, 30, 2, '2027-01-27 21:00:00', false);
 INSERT INTO public."Match" VALUES (143, 1, 2, 32, 31, 32, '2027-01-27 21:00:00', false);
 INSERT INTO public."Match" VALUES (144, 1, 2, 16, 29, 16, '2027-01-27 21:00:00', false);
-
-
---
--- Data for Name: Person; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Person" VALUES (3, 'Samuel Tayework', 'Tessera', NULL, 'Coach', 56);
 INSERT INTO public."Person" VALUES (8, 'Brian', 'Mbuemo', NULL, 'player', 2);
@@ -1120,21 +1077,13 @@ INSERT INTO public."Person" VALUES (634, 'Rafa', 'Marin', '2002-05-19', 'Player'
 INSERT INTO public."Person" VALUES (635, 'Alberto', 'Moleiro', '2003-09-30', 'Player', 50);
 INSERT INTO public."Person" VALUES (636, 'Thomas', 'Partey', '1993-06-13', 'Player', 103);
 INSERT INTO public."Person" VALUES (637, 'Georges', 'Mikautadze', '2000-10-31', 'Player', 19);
-
-
---
--- Data for Name: Position; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."Person" VALUES (638, 'Zeki', 'Ahmed', '2004-11-15', 'Player', 56);
+INSERT INTO public."Person" VALUES (642, 'Abebe', 'Mola', '2001-05-12', 'Fan', 1);
 
 INSERT INTO public."Position" VALUES (1, 'Goalkeeper');
 INSERT INTO public."Position" VALUES (2, 'Defender');
 INSERT INTO public."Position" VALUES (3, 'Midfielder');
 INSERT INTO public."Position" VALUES (4, 'Forward');
-
-
---
--- Data for Name: Player; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."Player" VALUES (8, 4, 170);
 INSERT INTO public."Player" VALUES (2, 3, 179);
@@ -1712,11 +1661,7 @@ INSERT INTO public."Player" VALUES (634, 2, 191);
 INSERT INTO public."Player" VALUES (635, 3, 171);
 INSERT INTO public."Player" VALUES (636, 3, 185);
 INSERT INTO public."Player" VALUES (637, 4, 176);
-
-
---
--- Data for Name: SeasonTeam; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."Player" VALUES (638, 1, 176);
 
 INSERT INTO public."SeasonTeam" VALUES (1, 1);
 INSERT INTO public."SeasonTeam" VALUES (1, 2);
@@ -1754,11 +1699,6 @@ INSERT INTO public."SeasonTeam" VALUES (1, 33);
 INSERT INTO public."SeasonTeam" VALUES (1, 34);
 INSERT INTO public."SeasonTeam" VALUES (1, 35);
 INSERT INTO public."SeasonTeam" VALUES (1, 36);
-
-
---
--- Data for Name: SeasonPlayer; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."SeasonPlayer" VALUES (1, 1, 2, 10);
 INSERT INTO public."SeasonPlayer" VALUES (1, 1, 8, 18);
@@ -2336,11 +2276,7 @@ INSERT INTO public."SeasonPlayer" VALUES (1, 36, 634, 4);
 INSERT INTO public."SeasonPlayer" VALUES (1, 36, 635, 20);
 INSERT INTO public."SeasonPlayer" VALUES (1, 36, 636, 16);
 INSERT INTO public."SeasonPlayer" VALUES (1, 36, 637, 9);
-
-
---
--- Data for Name: MatchPlayer; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."SeasonPlayer" VALUES (1, 2, 638, 28);
 
 INSERT INTO public."MatchPlayer" VALUES (1, 54, true, 90, 0, 0, 1, 2);
 INSERT INTO public."MatchPlayer" VALUES (1, 55, true, 90, 0, 0, 1, 2);
@@ -2496,6 +2432,38 @@ INSERT INTO public."MatchPlayer" VALUES (7, 182, true, 90, 0, 0, 1, 13);
 INSERT INTO public."MatchPlayer" VALUES (7, 183, true, 90, 0, 0, 1, 13);
 INSERT INTO public."MatchPlayer" VALUES (7, 184, true, 90, 0, 0, 1, 13);
 INSERT INTO public."MatchPlayer" VALUES (7, 185, true, 90, 0, 0, 1, 13);
+INSERT INTO public."MatchPlayer" VALUES (127, 2, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 8, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 45, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 46, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 47, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 48, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 49, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 50, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 51, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 52, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 53, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 197, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 198, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 199, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 200, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 201, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 202, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 203, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 204, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 205, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 206, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 207, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 458, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 459, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 460, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 461, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 462, true, 90, 0, 0, 1, 1);
+INSERT INTO public."MatchPlayer" VALUES (127, 528, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 529, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 530, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 531, true, 90, 0, 0, 1, 15);
+INSERT INTO public."MatchPlayer" VALUES (127, 532, true, 90, 0, 0, 1, 15);
 INSERT INTO public."MatchPlayer" VALUES (8, 406, true, 90, 0, 0, 1, 34);
 INSERT INTO public."MatchPlayer" VALUES (8, 407, true, 90, 0, 0, 1, 34);
 INSERT INTO public."MatchPlayer" VALUES (8, 408, true, 90, 0, 0, 1, 34);
@@ -4719,11 +4687,6 @@ INSERT INTO public."MatchPlayer" VALUES (108, 415, true, 90, 0, 0, 1, 34);
 INSERT INTO public."MatchPlayer" VALUES (108, 416, true, 90, 0, 0, 1, 34);
 INSERT INTO public."MatchPlayer" VALUES (108, 244, true, 65, 0, 0, 1, 19);
 
-
---
--- Data for Name: Card; Type: TABLE DATA; Schema: public; Owner: -
---
-
 INSERT INTO public."Card" VALUES (1, 1, 56, 56, 'Yellow');
 INSERT INTO public."Card" VALUES (2, 1, 209, 85, 'Yellow');
 INSERT INTO public."Card" VALUES (3, 2, 143, 69, 'Yellow');
@@ -4995,11 +4958,6 @@ INSERT INTO public."Card" VALUES (268, 108, 411, 22, 'Yellow');
 INSERT INTO public."Card" VALUES (269, 108, 246, 51, 'Yellow');
 INSERT INTO public."Card" VALUES (270, 108, 244, 65, 'Red');
 
-
---
--- Data for Name: Coach; Type: TABLE DATA; Schema: public; Owner: -
---
-
 INSERT INTO public."Coach" VALUES (9, 1, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (10, 2, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (11, 3, 'Head Coach', 'UEFA Pro');
@@ -5036,18 +4994,10 @@ INSERT INTO public."Coach" VALUES (41, 33, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (42, 34, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (43, 35, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (44, 36, 'Head Coach', 'UEFA Pro');
-
-
---
--- Data for Name: Fan; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."Coach" VALUES (3, 1, 'Head Coach', 'UEFA Pro');
 
 INSERT INTO public."Fan" VALUES (457, 'nati@gmail.com');
-
-
---
--- Data for Name: Goal; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."Fan" VALUES (642, 'abebe.yilmaz@gmail.com');
 
 INSERT INTO public."Goal" VALUES (1, 1, 2, 60, 28, 'Normal', 59);
 INSERT INTO public."Goal" VALUES (2, 2, 10, 147, 35, 'Normal', 148);
@@ -5446,11 +5396,6 @@ INSERT INTO public."Goal" VALUES (396, 107, 18, 238, 47, 'Normal', 240);
 INSERT INTO public."Goal" VALUES (397, 108, 19, 248, 42, 'Normal', 246);
 INSERT INTO public."Goal" VALUES (398, 102, 27, 338, 2, 'Normal', 330);
 
-
---
--- Data for Name: Referee; Type: TABLE DATA; Schema: public; Owner: -
---
-
 INSERT INTO public."Referee" VALUES (439, 'Elite', 2011);
 INSERT INTO public."Referee" VALUES (440, 'Elite', 2010);
 INSERT INTO public."Referee" VALUES (441, 'Elite', 2017);
@@ -5469,11 +5414,6 @@ INSERT INTO public."Referee" VALUES (453, 'Elite', 2016);
 INSERT INTO public."Referee" VALUES (454, 'Elite', 2017);
 INSERT INTO public."Referee" VALUES (455, 'Elite', 2017);
 INSERT INTO public."Referee" VALUES (456, 'Elite', 2016);
-
-
---
--- Data for Name: MatchReferee; Type: TABLE DATA; Schema: public; Owner: -
---
 
 INSERT INTO public."MatchReferee" VALUES (1, 439, 'Main Referee');
 INSERT INTO public."MatchReferee" VALUES (2, 440, 'Main Referee');
@@ -5583,120 +5523,33 @@ INSERT INTO public."MatchReferee" VALUES (105, 453, 'Main Referee');
 INSERT INTO public."MatchReferee" VALUES (106, 454, 'Main Referee');
 INSERT INTO public."MatchReferee" VALUES (107, 455, 'Main Referee');
 INSERT INTO public."MatchReferee" VALUES (108, 456, 'Main Referee');
-
-
---
--- Data for Name: SeasonCountryQuota; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public."SeasonCountryQuota" VALUES (9, 9, 16);
-INSERT INTO public."SeasonCountryQuota" VALUES (9, 14, 16);
-INSERT INTO public."SeasonCountryQuota" VALUES (9, 11, 4);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 4, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 5, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 7, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 12, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 14, 5);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 18, 3);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 20, 4);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 22, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 26, 4);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 36, 2);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 39, 2);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 41, 2);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 48, 1);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 50, 5);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 53, 2);
-INSERT INTO public."SeasonCountryQuota" VALUES (1, 54, 1);
-
-
---
--- Data for Name: Ticket; Type: TABLE DATA; Schema: public; Owner: -
---
+INSERT INTO public."MatchReferee" VALUES (127, 453, 'Main Referee');
+INSERT INTO public."MatchReferee" VALUES (127, 444, 'Assistant Referee 1');
+INSERT INTO public."MatchReferee" VALUES (127, 446, 'Assistant Referee 2');
+INSERT INTO public."MatchReferee" VALUES (127, 451, 'Main Referee');
 
 INSERT INTO public."Ticket" VALUES (1, 1, 457, 'VIP-12', 1.00);
 
-
---
--- Name: Card_card_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
 SELECT pg_catalog.setval('public."Card_card_no_seq"', 270, true);
-
-
---
--- Name: Country_Country_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
 
 SELECT pg_catalog.setval('public."Country_Country_no_seq"', 201, true);
 
-
---
--- Name: Goal_goal_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
 SELECT pg_catalog.setval('public."Goal_goal_no_seq"', 398, true);
 
+SELECT pg_catalog.setval('public."Match_match_no_seq"', 145, true);
 
---
--- Name: Match_match_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public."Match_match_no_seq"', 144, true);
-
-
---
--- Name: Person_person_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public."Person_person_no_seq"', 637, true);
-
-
---
--- Name: Position_position_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
+SELECT pg_catalog.setval('public."Person_person_no_seq"', 644, true);
 
 SELECT pg_catalog.setval('public."Position_position_no_seq"', 1, false);
 
-
---
--- Name: Season_season_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
 SELECT pg_catalog.setval('public."Season_season_no_seq"', 9, true);
-
-
---
--- Name: Stadium_stadium_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
 
 SELECT pg_catalog.setval('public."Stadium_stadium_no_seq"', 36, true);
 
-
---
--- Name: Stage_stage_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
 SELECT pg_catalog.setval('public."Stage_stage_no_seq"', 4, true);
-
-
---
--- Name: Team_team_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
 
 SELECT pg_catalog.setval('public."Team_team_no_seq"', 36, true);
 
-
---
--- Name: Ticket_ticket_no_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
 SELECT pg_catalog.setval('public."Ticket_ticket_no_seq"', 1, true);
 
-
---
--- PostgreSQL database dump complete
---
-
-\unrestrict V3TAv6BEWCTuE2CGJxTDAI4KsjyiOxVD7ge8mgSOPha7kXYoa6o6JZSX3eDXrrT
 
