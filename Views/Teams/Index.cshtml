@@ -2,76 +2,95 @@
 
 @{
     ViewData["Title"] = "Teams";
+    var seasons = ViewBag.Seasons as List<ChampionsLeague.Models.SeasonOption> ?? new List<ChampionsLeague.Models.SeasonOption>();
+    int? selectedSeasonNo = ViewBag.SelectedSeasonNo as int?;
+    string? selectedSeasonName = ViewBag.SelectedSeasonName as string;
     var countries = ViewBag.Countries as List<string> ?? new List<string>();
     string? search = ViewBag.Search;
     string? selectedCountry = ViewBag.SelectedCountry;
 }
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">Teams</h1>
-        <p class="page-subtitle">@Model.Count registered UEFA clubs</p>
+        <span class="fan-kicker">Participating Clubs</span>
+        <h1 class="fan-page-title">Teams</h1>
+        <p class="fan-page-sub">
+            @(selectedSeasonNo.HasValue
+                ? $"{Model.Count} clubs competing in the {selectedSeasonName} edition."
+                : "Pick a season below to browse the participating clubs.")
+        </p>
     </div>
 </div>
 
-<form method="get" class="filter-bar">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label class="form-label">Search</label>
-            <input type="text" name="search" value="@search" class="form-control" placeholder="Club or stadium name..." />
+<form method="get" class="fan-filter-bar">
+    <div class="fan-field" style="min-width: 220px;">
+        <label class="fan-label">Season</label>
+        <select name="seasonNo" class="fan-select form-select" onchange="this.form.submit()" aria-label="Choose a season">
+            <option value="">Choose a season...</option>
+            @foreach (var s in seasons)
+            {
+                <option value="@s.SeasonNo" selected="@(selectedSeasonNo == s.SeasonNo)">
+                    @s.SeasonName @(s.IsFinalized ? "(Finalized)" : "")
+                </option>
+            }
+        </select>
+    </div>
+
+    @if (selectedSeasonNo.HasValue)
+    {
+        <div class="fan-field flex-grow-1" style="min-width: 240px;">
+            <label class="fan-label">Search club</label>
+            <input type="text" name="search" value="@search" class="fan-input form-control" placeholder="Search a club, e.g. Real Madrid" />
         </div>
-        <div class="col-md-4">
-            <label class="form-label">Country</label>
-            <select name="country" class="form-select">
-                <option value="">All Countries</option>
+        <div class="fan-field" style="min-width: 190px;">
+            <label class="fan-label">Country</label>
+            <select name="country" class="fan-select form-select">
+                <option value="">All countries</option>
                 @foreach (var c in countries)
                 {
                     <option value="@c" selected="@(selectedCountry == c)">@c</option>
                 }
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
-        </div>
-    </div>
+        <button type="submit" class="fan-btn fan-btn-primary">Search</button>
+        <a asp-action="Index" asp-route-seasonNo="@selectedSeasonNo" class="fan-btn fan-btn-secondary">Reset</a>
+    }
 </form>
 
-<div class="surface">
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Club</th>
-                    <th>Country</th>
-                    <th>Stadium</th>
-                    <th class="text-end">Capacity</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var team in Model)
-                {
-                    <tr>
-                        <td>
-                            <a asp-action="Details" asp-route-id="@team.TeamNo" class="fw-semibold text-decoration-none text-dark">@team.TeamName</a>
-                        </td>
-                        <td>
-                            <span>@team.CountryName</span>
-                            @if (team.IsUefaMember)
-                            {
-                                <span class="status-pill pill-info ms-1">UEFA</span>
-                            }
-                        </td>
-                        <td class="text-muted">@team.StadiumName</td>
-                        <td class="text-end tabular text-muted">@team.StadiumCapacity.ToString("N0")</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Details" asp-route-id="@team.TeamNo" class="btn btn-sm btn-outline-secondary">Club</a>
-                            <a asp-action="Squad" asp-route-id="@team.TeamNo" class="btn btn-sm btn-primary ms-1">Squad</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+@if (!selectedSeasonNo.HasValue)
+{
+    <div class="fan-empty">Pick a season above to see the clubs competing that year.</div>
+}
+else if (Model.Count > 0)
+{
+    <div class="fan-poster-grid-3">
+        @{ int idx = 1; }
+        @foreach (var team in Model)
+        {
+            <article class="fan-entity-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="fan-shirt-num">@((idx++).ToString("D2"))</span>
+                    <span class="fan-tag">@team.CountryName</span>
+                </div>
+
+                <div>
+                    <h2 class="fan-entity-title">
+                        <a asp-action="Details" asp-route-id="@team.TeamNo" style="color: inherit;">@team.TeamName</a>
+                    </h2>
+                    <div class="fan-entity-meta">
+                        @team.StadiumName &middot; <span class="tabular">@team.StadiumCapacity.ToString("N0") seats</span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 pt-2">
+                    <a asp-action="Details" asp-route-id="@team.TeamNo" class="fan-btn fan-btn-sm fan-btn-secondary flex-grow-1">Club</a>
+                    <a asp-action="Squad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@selectedSeasonNo" class="fan-btn fan-btn-sm fan-btn-primary flex-grow-1">Squad</a>
+                </div>
+            </article>
+        }
     </div>
-</div>
+}
+else
+{
+    <div class="fan-empty">No clubs in @selectedSeasonName match that search.</div>
+}

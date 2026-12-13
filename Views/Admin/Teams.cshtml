@@ -7,7 +7,11 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Teams &amp; Stadiums</h1>
-        <p class="page-subtitle">@Model.Teams.Count clubs &middot; @Model.Stadiums.Count stadiums</p>
+        <p class="page-subtitle">
+            @(Model.SelectedSeasonNo.HasValue
+                ? $"{Model.SelectedSeasonName} · {Model.Teams.Count} clubs · {Model.Stadiums.Count} stadiums"
+                : $"Choose a season to view participating clubs · {Model.Stadiums.Count} stadiums")
+        </p>
     </div>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#addStadiumModal">
@@ -22,56 +26,115 @@
 </div>
 
 <ul class="nav nav-tabs mb-4" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabClubs">Clubs (@Model.Teams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabClubs">Clubs@(Model.SelectedSeasonNo.HasValue ? $" ({Model.Teams.Count})" : "")</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabStadiums">Stadiums (@Model.Stadiums.Count)</button></li>
 </ul>
 
 <div class="tab-content">
     <div class="tab-pane fade show active" id="tabClubs">
-        <div class="surface">
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr><th>Club</th><th>Country</th><th>Stadium</th><th class="text-end">Capacity</th><th class="text-end">Actions</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var t in Model.Teams)
-                        {
-                            <tr>
-                                <td class="fw-semibold">@t.TeamName</td>
-                                <td>@t.CountryName <span class="status-pill pill-info ms-1">UEFA</span></td>
-                                <td class="text-muted">@t.StadiumName</td>
-                                <td class="text-end tabular text-muted">@t.StadiumCapacity.ToString("N0")</td>
-                                <td class="text-end text-nowrap">
-                                    <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@t.TeamNo" class="btn btn-sm btn-outline-secondary">Squad</a>
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-primary ms-1 edit-team-btn"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editTeamModal"
-                                            data-team-no="@t.TeamNo"
-                                            data-team-name="@t.TeamName"
-                                            data-country-no="@t.CountryNo"
-                                            data-stadium-no="@t.StadiumNo">
-                                        Edit
-                                    </button>
-                                    <form method="post" asp-action="DeleteTeam" class="d-inline ms-1" onsubmit="return confirm('Remove @t.TeamName?');">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="teamNo" value="@t.TeamNo" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove team">
-                                            <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+        <form method="get" asp-action="Teams" class="filter-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <label class="form-label mb-0 text-nowrap">Season</label>
+                <select name="seasonNo" class="form-select form-select-sm" style="width: 240px;" onchange="this.form.submit()" aria-label="Choose a season">
+                    <option value="">-- Choose a season --</option>
+                    @foreach (var s in Model.Seasons)
+                    {
+                        <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">
+                            @s.SeasonName @(s.IsFinalized ? "(Finalized)" : "(In Progress)")
+                        </option>
+                    }
+                    <option value="0" selected="@(Model.SelectedSeasonNo == 0)">All Registered Clubs</option>
+                </select>
             </div>
+            <span class="small text-muted">
+                @(Model.SelectedSeasonNo.HasValue ? $"Showing clubs for {Model.SelectedSeasonName}." : "Select a season to view participating teams.")
+            </span>
+        </form>
+
+        <div class="surface" id="adminClubsSurface">
+            @if (!Model.SelectedSeasonNo.HasValue)
+            {
+                <div class="empty-state">Please choose a season above to view its participating clubs.</div>
+            }
+            else if (Model.Teams.Count > 0)
+            {
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search club, country, or stadium..."
+                           data-filter-target="#adminClubsSurface"
+                           data-filter-item="tbody tr"
+                           data-filter-count="#clubsSearchCount"
+                           aria-label="Search clubs" />
+                    <span class="small text-muted tabular" id="clubsSearchCount">@Model.Teams.Count shown</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Club</th><th>Country</th><th>Stadium</th><th class="text-end">Capacity</th><th class="text-end">Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in Model.Teams)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@t.TeamName</td>
+                                    <td>@t.CountryName <span class="status-pill pill-info ms-1">UEFA</span></td>
+                                    <td class="text-muted">@t.StadiumName</td>
+                                    <td class="text-end tabular text-muted">@t.StadiumCapacity.ToString("N0")</td>
+                                    <td class="text-end text-nowrap">
+                                        @if (Model.SelectedSeasonNo > 0)
+                                        {
+                                            <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@t.TeamNo" asp-route-seasonNo="@Model.SelectedSeasonNo" class="btn btn-sm btn-outline-secondary">Squad</a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@t.TeamNo" class="btn btn-sm btn-outline-secondary">Squad</a>
+                                        }
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary ms-1 edit-team-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editTeamModal"
+                                                data-team-no="@t.TeamNo"
+                                                data-team-name="@t.TeamName"
+                                                data-country-no="@t.CountryNo"
+                                                data-stadium-no="@t.StadiumNo">
+                                            Edit
+                                        </button>
+                                        <form method="post" asp-action="DeleteTeam" class="d-inline ms-1" onsubmit="return confirm('Remove @t.TeamName?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="teamNo" value="@t.TeamNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove team">
+                                                <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">No clubs registered in @Model.SelectedSeasonName yet.</div>
+            }
         </div>
     </div>
 
     <div class="tab-pane fade" id="tabStadiums">
-        <div class="surface">
+        <div class="surface" id="adminStadiumsSurface">
+            <div class="surface-header">
+                <input type="search"
+                       class="form-control form-control-sm"
+                       style="max-width: 340px;"
+                       placeholder="Search stadium or country..."
+                       data-filter-target="#adminStadiumsSurface"
+                       data-filter-item="tbody tr"
+                       data-filter-count="#stadiumsSearchCount"
+                       aria-label="Search stadiums" />
+                <span class="small text-muted tabular" id="stadiumsSearchCount">@Model.Stadiums.Count shown</span>
+            </div>
             <div class="table-responsive">
                 <table class="data-table">
                     <thead>
@@ -102,7 +165,6 @@
     </div>
 </div>
 
-<!-- Add Team Modal -->
 <div class="modal fade" id="addTeamModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -148,7 +210,6 @@
     </div>
 </div>
 
-<!-- Edit Team Modal -->
 <div class="modal fade" id="editTeamModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -193,7 +254,6 @@
     </div>
 </div>
 
-<!-- Add Stadium Modal -->
 <div class="modal fade" id="addStadiumModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

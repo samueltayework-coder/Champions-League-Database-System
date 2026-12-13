@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Squads &amp; Staff</h1>
-        <p class="page-subtitle">@Model.Players.Count players &middot; @Model.SeasonPlayers.Count squad assignments &middot; @Model.Coaches.Count coaches &middot; @Model.Referees.Count referees</p>
+        <p class="page-subtitle">@Model.SelectedSeasonName &middot; @Model.SeasonTeams.Count teams &middot; @Model.Players.Count players &middot; @Model.Coaches.Count coaches &middot; @Model.Referees.Count referees</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addPlayerModal">
@@ -26,88 +26,107 @@
     </div>
 </div>
 
+<form method="get" asp-action="People" class="filter-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0 fw-semibold text-nowrap">Season</label>
+        <select name="seasonNo" class="form-select form-select-sm" style="width: 230px;" onchange="this.form.submit()" aria-label="Select season">
+            @foreach (var s in Model.Seasons)
+            {
+                <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">
+                    @s.SeasonName @(s.IsFinalized ? "(Finalized)" : "(In Progress)")
+                </option>
+            }
+        </select>
+    </div>
+    <span class="small text-muted">Showing squads, teams, players, coaches, and referees for <strong>@Model.SelectedSeasonName</strong>.</span>
+</form>
+
 <ul class="nav nav-tabs mb-4" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSquads">Season Squads (@Model.SeasonPlayers.Count)</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPlayers">All Players (@Model.Players.Count)</button></li>
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSquads">Season Squads (@Model.SeasonTeams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTeams">Teams (@Model.SeasonTeams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPlayers">Players (@Model.Players.Count)</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCoaches">Coaches (@Model.Coaches.Count)</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReferees">Referees (@Model.Referees.Count)</button></li>
 </ul>
 
 <div class="tab-content">
     <div class="tab-pane fade show active" id="tabSquads">
-        <form method="get" asp-action="People" class="filter-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2">
-                <label class="form-label mb-0 text-nowrap">Season</label>
-                <select name="seasonNo" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()" aria-label="Select season">
-                    @foreach (var s in Model.Seasons)
-                    {
-                        <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">
-                            @s.SeasonName @(s.IsFinalized ? "(Finalized)" : "(In Progress)")
-                        </option>
-                    }
-                </select>
-            </div>
-            <span class="small text-muted">Select a season to inspect club squads.</span>
-        </form>
-
         @{
-            var groupedSquads = Model.SeasonPlayers
-                .GroupBy(sp => new { sp.SeasonNo, sp.SeasonName, sp.TeamNo, sp.TeamName })
-                .OrderBy(g => g.Key.TeamName)
-                .ToList();
+            var playersByTeam = Model.SeasonPlayers
+                .GroupBy(sp => sp.TeamNo)
+                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.ShirtNumber).ToList());
         }
-        @if (groupedSquads.Count > 0)
+        @if (Model.SeasonTeams.Count > 0)
         {
             <div class="surface">
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search team or player in season squads..."
+                           data-filter-target="#seasonSquadsAccordion"
+                           data-filter-item=".accordion-item"
+                           data-filter-count="#squadSearchCount"
+                           aria-label="Search season squads" />
+                    <span class="small text-muted tabular" id="squadSearchCount">@Model.SeasonTeams.Count shown</span>
+                </div>
                 <div class="accordion accordion-flush" id="seasonSquadsAccordion">
-                    @foreach (var grp in groupedSquads)
+                    @foreach (var team in Model.SeasonTeams)
                     {
-                        var collapseId = $"squad-{grp.Key.SeasonNo}-{grp.Key.TeamNo}";
+                        var teamPlayers = playersByTeam.TryGetValue(team.TeamNo, out var list) ? list : new List<ChampionsLeague.Models.SeasonPlayerAdminRow>();
+                        var collapseId = $"squad-{Model.SelectedSeasonNo}-{team.TeamNo}";
                         <div class="accordion-item">
                             <h2 class="accordion-header">
                                 <button class="accordion-button collapsed py-3 px-3 bg-white shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
                                     <div class="d-flex justify-content-between align-items-center w-100 me-3">
-                                        <span class="fw-semibold text-dark">@grp.Key.TeamName</span>
-                                        <span class="status-pill pill-neutral tabular">@grp.Count() players</span>
+                                        <span class="fw-semibold text-dark">@team.TeamName</span>
+                                        <span class="status-pill pill-neutral tabular">@teamPlayers.Count players</span>
                                     </div>
                                 </button>
                             </h2>
                             <div id="@collapseId" class="accordion-collapse collapse" data-bs-parent="#seasonSquadsAccordion">
                                 <div class="accordion-body p-0 border-top bg-light bg-opacity-50">
                                     <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-white">
-                                        <span class="small text-muted">@grp.Key.TeamName &middot; @grp.Key.SeasonName</span>
-                                        <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@grp.Key.TeamNo" asp-route-seasonNo="@grp.Key.SeasonNo" class="btn btn-sm btn-outline-primary">
+                                        <span class="small text-muted">@team.TeamName &middot; @Model.SelectedSeasonName</span>
+                                        <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@Model.SelectedSeasonNo" class="btn btn-sm btn-outline-primary">
                                             Manage Squad
                                         </a>
                                     </div>
-                                    <div class="table-responsive">
-                                        <table class="data-table">
-                                            <thead>
-                                                <tr><th style="width:64px">No.</th><th>Player</th><th>Position</th><th class="text-end">Action</th></tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach (var sp in grp.OrderBy(x => x.ShirtNumber))
-                                                {
-                                                    <tr>
-                                                        <td class="tabular fw-semibold text-muted">#@sp.ShirtNumber</td>
-                                                        <td class="fw-medium">@sp.PlayerName</td>
-                                                        <td><span class="status-pill pill-neutral">@sp.PositionName</span></td>
-                                                        <td class="text-end">
-                                                            <form method="post" asp-action="RemoveSeasonPlayer" class="d-inline">
-                                                                @Html.AntiForgeryToken()
-                                                                <input type="hidden" name="seasonNo" value="@sp.SeasonNo" />
-                                                                <input type="hidden" name="teamNo" value="@sp.TeamNo" />
-                                                                <input type="hidden" name="personNo" value="@sp.PersonNo" />
-                                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove from squad">
-                                                                    <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                                                </button>
-                                                            </form>
-                                                        </td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                    @if (teamPlayers.Count > 0)
+                                    {
+                                        <div class="table-responsive">
+                                            <table class="data-table">
+                                                <thead>
+                                                    <tr><th style="width:64px">No.</th><th>Player</th><th>Position</th><th class="text-end">Action</th></tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var sp in teamPlayers)
+                                                    {
+                                                        <tr>
+                                                            <td class="tabular fw-semibold text-muted">#@sp.ShirtNumber</td>
+                                                            <td class="fw-medium">@sp.PlayerName</td>
+                                                            <td><span class="status-pill pill-neutral">@sp.PositionName</span></td>
+                                                            <td class="text-end">
+                                                                <form method="post" asp-action="RemoveSeasonPlayer" class="d-inline">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <input type="hidden" name="seasonNo" value="@sp.SeasonNo" />
+                                                                    <input type="hidden" name="teamNo" value="@sp.TeamNo" />
+                                                                    <input type="hidden" name="personNo" value="@sp.PersonNo" />
+                                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove from squad">
+                                                                        <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                                                    </button>
+                                                                </form>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="p-3 small text-muted">No players assigned to @team.TeamName for @Model.SelectedSeasonName yet.</div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -117,24 +136,83 @@
         }
         else
         {
-            <div class="surface"><div class="empty-state">No season squad assignments yet.</div></div>
+            <div class="surface"><div class="empty-state">No teams registered in @Model.SelectedSeasonName yet.</div></div>
         }
     </div>
 
-    <div class="tab-pane fade" id="tabPlayers">
-        <div class="surface">
-            @if (Model.Players.Count > 0)
+    <div class="tab-pane fade" id="tabTeams">
+        <div class="surface" id="adminSeasonTeamsSurface">
+            @if (Model.SeasonTeams.Count > 0)
             {
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search team, country, or stadium..."
+                           data-filter-target="#adminSeasonTeamsSurface"
+                           data-filter-item="tbody tr"
+                           data-filter-count="#seasonTeamsSearchCount"
+                           aria-label="Search season teams" />
+                    <span class="small text-muted tabular" id="seasonTeamsSearchCount">@Model.SeasonTeams.Count shown</span>
+                </div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Name</th><th>Nationality</th><th>Position</th><th class="text-end">Height</th><th class="text-end">Action</th></tr>
+                            <tr><th>Club</th><th>Country</th><th>Home Stadium</th><th class="text-end">Squad</th><th class="text-end">Action</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var team in Model.SeasonTeams)
+                            {
+                                var squadCount = playersByTeam.TryGetValue(team.TeamNo, out var list) ? list.Count : 0;
+                                <tr>
+                                    <td class="fw-semibold">@team.TeamName</td>
+                                    <td class="text-muted">@team.CountryName</td>
+                                    <td class="text-muted">@team.StadiumName</td>
+                                    <td class="text-end tabular"><span class="status-pill pill-neutral">@squadCount players</span></td>
+                                    <td class="text-end">
+                                        <a asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@Model.SelectedSeasonNo" class="btn btn-sm btn-outline-primary py-0">
+                                            Manage Squad
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">No teams registered in @Model.SelectedSeasonName yet.</div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabPlayers">
+        <div class="surface" id="adminPlayersSurface">
+            @if (Model.Players.Count > 0)
+            {
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search player, club, nationality, or position..."
+                           data-filter-target="#adminPlayersSurface"
+                           data-filter-item="tbody tr"
+                           data-filter-count="#playersSearchCount"
+                           aria-label="Search players" />
+                    <span class="small text-muted tabular" id="playersSearchCount">@Model.Players.Count shown</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Name</th><th>Club</th><th>Nationality</th><th>Position</th><th class="text-end">Height</th><th class="text-end">Action</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var p in Model.Players)
                             {
                                 <tr>
                                     <td class="fw-semibold">@p.FirstName @p.LastName</td>
+                                    <td>@p.CurrentTeamName</td>
                                     <td class="text-muted">@p.Nationality</td>
                                     <td><span class="status-pill pill-neutral">@p.PositionName</span></td>
                                     <td class="text-end tabular text-muted">@p.HeightCm cm</td>
@@ -154,6 +232,7 @@
                                         <form method="post" asp-action="DeletePlayer" class="d-inline" onsubmit="return confirm('Delete @p.FirstName @p.LastName?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="personNo" value="@p.PersonNo" />
+                                            <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                                             <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete player">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
@@ -167,15 +246,26 @@
             }
             else
             {
-                <div class="empty-state">No players created yet.</div>
+                <div class="empty-state">No players registered in @Model.SelectedSeasonName yet.</div>
             }
         </div>
     </div>
 
     <div class="tab-pane fade" id="tabCoaches">
-        <div class="surface">
+        <div class="surface" id="adminCoachesSurface">
             @if (Model.Coaches.Count > 0)
             {
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search coach, club, nationality, or role..."
+                           data-filter-target="#adminCoachesSurface"
+                           data-filter-item="tbody tr"
+                           data-filter-count="#coachesSearchCount"
+                           aria-label="Search coaches" />
+                    <span class="small text-muted tabular" id="coachesSearchCount">@Model.Coaches.Count shown</span>
+                </div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
@@ -194,6 +284,7 @@
                                         <form method="post" asp-action="DeleteCoach" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="personNo" value="@c.PersonNo" />
+                                            <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                                             <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete coach">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
@@ -207,19 +298,30 @@
             }
             else
             {
-                <div class="empty-state">No coaches assigned.</div>
+                <div class="empty-state">No coaches found for clubs in @Model.SelectedSeasonName.</div>
             }
         </div>
     </div>
 
     <div class="tab-pane fade" id="tabReferees">
-        <div class="surface">
+        <div class="surface" id="adminRefereesSurface">
             @if (Model.Referees.Count > 0)
             {
+                <div class="surface-header">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           style="max-width: 340px;"
+                           placeholder="Search referee, nationality, or category..."
+                           data-filter-target="#adminRefereesSurface"
+                           data-filter-item="tbody tr"
+                           data-filter-count="#refereesSearchCount"
+                           aria-label="Search referees" />
+                    <span class="small text-muted tabular" id="refereesSearchCount">@Model.Referees.Count shown</span>
+                </div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Name</th><th>Nationality</th><th>Category</th><th class="text-end">FIFA Since</th><th class="text-end">Action</th></tr>
+                            <tr><th>Name</th><th>Nationality</th><th>Category</th><th class="text-end">Matches</th><th class="text-end">FIFA Since</th><th class="text-end">Action</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var rf in Model.Referees)
@@ -228,11 +330,13 @@
                                     <td class="fw-semibold">@rf.FullName</td>
                                     <td class="text-muted">@rf.Nationality</td>
                                     <td><span class="status-pill pill-neutral">@rf.RefereeCategory</span></td>
+                                    <td class="text-end tabular">@rf.MatchesOfficiated</td>
                                     <td class="text-end tabular text-muted">@(rf.FifaSinceYear?.ToString() ?? "—")</td>
                                     <td class="text-end">
                                         <form method="post" asp-action="DeleteReferee" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="personNo" value="@rf.PersonNo" />
+                                            <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                                             <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete referee">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
@@ -246,18 +350,18 @@
             }
             else
             {
-                <div class="empty-state">No referees registered.</div>
+                <div class="empty-state">No referees assigned to matches in @Model.SelectedSeasonName yet.</div>
             }
         </div>
     </div>
 </div>
 
-<!-- Add Player Modal -->
 <div class="modal fade" id="addPlayerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="post" asp-action="AddPlayer">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                 <div class="modal-header">
                     <h5 class="modal-title fw-semibold">Add Player</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -292,12 +396,12 @@
     </div>
 </div>
 
-<!-- Edit Player Modal -->
 <div class="modal fade" id="editPlayerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="post" asp-action="UpdatePlayer">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                 <input type="hidden" name="personNo" id="editPlayerNo" />
                 <div class="modal-header">
                     <h5 class="modal-title fw-semibold">Edit Player</h5>
@@ -331,7 +435,6 @@
     </div>
 </div>
 
-<!-- Assign Squad Modal -->
 <div class="modal fade" id="assignSquadModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -346,7 +449,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Season</label>
                             <select name="seasonNo" class="form-select" required>
-                                @foreach (var s in Model.Seasons) { <option value="@s.SeasonNo">@s.SeasonName</option> }
+                                @foreach (var s in Model.Seasons) { <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">@s.SeasonName</option> }
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -358,7 +461,7 @@
                         <div class="col-md-8">
                             <label class="form-label">Player</label>
                             <select name="personNo" class="form-select" required>
-                                @foreach (var p in Model.Players) { <option value="@p.PersonNo">@p.FirstName @p.LastName (@p.PositionName)</option> }
+                                @foreach (var p in Model.AllPlayers) { <option value="@p.PersonNo">@p.FirstName @p.LastName (@p.PositionName)</option> }
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -377,12 +480,12 @@
     </div>
 </div>
 
-<!-- Add Coach Modal -->
 <div class="modal fade" id="addCoachModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="post" asp-action="AddCoach">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                 <div class="modal-header">
                     <h5 class="modal-title fw-semibold">Add Coach</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -416,12 +519,12 @@
     </div>
 </div>
 
-<!-- Add Referee Modal -->
 <div class="modal fade" id="addRefereeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="post" asp-action="AddReferee">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="returnSeasonNo" value="@Model.SelectedSeasonNo" />
                 <div class="modal-header">
                     <h5 class="modal-title fw-semibold">Add Referee</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

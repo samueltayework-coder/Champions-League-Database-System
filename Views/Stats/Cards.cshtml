@@ -7,81 +7,83 @@
     string? selectedType = ViewBag.SelectedCardType;
 }
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">Statistics</h1>
-        <p class="page-subtitle">Yellow and red cards issued across matches</p>
+        <span class="fan-kicker">Disciplinary Log</span>
+        <h1 class="fan-page-title">Cards</h1>
+        <p class="fan-page-sub">Every yellow and red card shown on Champions Nights.</p>
     </div>
-    <span class="status-pill pill-neutral tabular">@Model.Count cards</span>
+    <span class="fan-tag tabular">@Model.Count cards</span>
 </div>
 
 <partial name="_StatsNav" />
 
-<form method="get" class="filter-bar">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label class="form-label">Season</label>
-            <select name="seasonNo" class="form-select">
-                <option value="">All Seasons</option>
-                @foreach (var s in seasons)
-                {
-                    <option value="@s.SeasonNo" selected="@(selectedSeason == s.SeasonNo)">@s.SeasonName</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Card Type</label>
-            <select name="cardType" class="form-select">
-                <option value="">All Cards</option>
-                <option value="Yellow" selected="@(selectedType == "Yellow")">Yellow</option>
-                <option value="Red" selected="@(selectedType == "Red")">Red</option>
-            </select>
-        </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-            <a asp-action="Cards" class="btn btn-outline-secondary">Reset</a>
-        </div>
+<form method="get" class="fan-filter-bar">
+    <div class="fan-field" style="flex: 1 1 220px;">
+        <label class="fan-label">Season</label>
+        <select name="seasonNo" class="fan-select">
+            <option value="">All Seasons</option>
+            @foreach (var s in seasons)
+            {
+                <option value="@s.SeasonNo" selected="@(selectedSeason == s.SeasonNo)">@s.SeasonName</option>
+            }
+        </select>
+    </div>
+    <div class="fan-field" style="flex: 1 1 180px;">
+        <label class="fan-label">Card type</label>
+        <select name="cardType" class="fan-select">
+            <option value="">All Cards</option>
+            <option value="Yellow" selected="@(selectedType == "Yellow")">Yellow</option>
+            <option value="Red" selected="@(selectedType == "Red")">Red</option>
+        </select>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="fan-btn fan-btn-primary">Filter</button>
+        <a asp-action="Cards" class="fan-btn fan-btn-secondary">Reset</a>
     </div>
 </form>
 
-<div class="surface">
+<section class="fan-section">
     @if (Model.Count > 0)
     {
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Min</th>
-                        <th>Card</th>
-                        <th>Player</th>
-                        <th>Club</th>
-                        <th>Match</th>
-                        <th>Season</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var c in Model)
-                    {
+        <div class="fan-card">
+            <div class="fan-table-wrap">
+                <table class="fan-table">
+                    <thead>
                         <tr>
-                            <td class="tabular fw-bold text-muted">@c.CardMinute'</td>
-                            <td>
-                                <span class="d-inline-flex align-items-center gap-2">
-                                    <span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")"></span>
-                                    <span class="small fw-medium">@c.CardType</span>
-                                </span>
-                            </td>
-                            <td><a asp-controller="Players" asp-action="Details" asp-route-id="@c.PersonNo" class="fw-semibold text-decoration-none text-dark">@c.PlayerName</a></td>
-                            <td>@c.TeamName</td>
-                            <td><a asp-controller="Matches" asp-action="Details" asp-route-id="@c.MatchNo" class="text-decoration-none">@c.MatchLabel</a></td>
-                            <td class="text-muted small tabular">@c.SeasonName</td>
+                            <th>Min</th>
+                            <th>Card</th>
+                            <th>Player</th>
+                            <th>Club</th>
+                            <th>Match</th>
+                            <th>Season</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td class="tabular fw-bold" style="color: var(--brand);">@c.CardMinute'</td>
+                                <td>
+                                    <span class="fan-tag @(c.CardType == "Red" ? "fan-tag-pop" : "")">@c.CardType</span>
+                                </td>
+                                <td>
+                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@c.PersonNo" class="fw-bold" style="color: var(--ink);">@c.PlayerName</a>
+                                </td>
+                                <td style="color: var(--muted);">@c.TeamName</td>
+                                <td>
+                                    <a asp-controller="Matches" asp-action="Details" asp-route-id="@c.MatchNo">@c.MatchLabel</a>
+                                </td>
+                                <td class="tabular" style="color: var(--muted); font-size: 14px;">@c.SeasonName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
     else
     {
-        <div class="empty-state">No disciplinary cards match your filters.</div>
+        <div class="fan-empty">No disciplinary cards match these filters.</div>
     }
-</div>
+</section>

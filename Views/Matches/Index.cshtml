@@ -2,126 +2,118 @@
 
 @{
     ViewData["Title"] = "Matches";
+    var groupedByStage = Model.Matches
+        .GroupBy(m => m.StageName)
+        .ToList();
 }
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">Matches</h1>
-        <p class="page-subtitle">Latest results and upcoming fixtures</p>
+        <span class="fan-kicker">Fixtures &amp; Results</span>
+        <h1 class="fan-page-title">Matches</h1>
+        <p class="fan-page-sub">Latest full-time scores and upcoming European nights.</p>
     </div>
 </div>
 
-<!-- Quick Status Tabs -->
-<div class="subnav-bar">
+<div class="fan-pill-tabs">
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="played"
-       class="subnav-link @(Model.StatusFilter == "played" ? "active" : "")">
-        <svg class="icon icon-sm"><use href="#icon-check" /></svg>
-        Recent Results
+       class="fan-pill-tab @(Model.StatusFilter == "played" ? "active" : "")">
+        Recent results
     </a>
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="upcoming"
-       class="subnav-link @(Model.StatusFilter == "upcoming" ? "active" : "")">
-        <svg class="icon icon-sm"><use href="#icon-clock" /></svg>
-        Upcoming Fixtures
+       class="fan-pill-tab @(Model.StatusFilter == "upcoming" ? "active" : "")">
+        Upcoming fixtures
     </a>
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="all"
-       class="subnav-link @(Model.StatusFilter == "all" ? "active" : "")">
-        <svg class="icon icon-sm"><use href="#icon-calendar" /></svg>
-        All Matches
+       class="fan-pill-tab @(Model.StatusFilter == "all" ? "active" : "")">
+        All matches
     </a>
 </div>
 
-<form method="get" class="filter-bar">
+<form method="get" class="fan-filter-bar">
     <input type="hidden" name="status" value="@Model.StatusFilter" />
-    <div class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label class="form-label">Season</label>
-            <select name="seasonNo" class="form-select">
-                <option value="0" selected="@(Model.SelectedSeasonNo == 0)">All Seasons</option>
-                @foreach (var s in Model.Seasons)
-                {
-                    <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">@s.SeasonName</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-5">
-            <label class="form-label">Stage</label>
-            <select name="stageNo" class="form-select">
-                <option value="">All Stages</option>
-                @foreach (var st in Model.Stages)
-                {
-                    <option value="@st.Id" selected="@(Model.SelectedStageNo == st.Id)">@st.Name</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-primary w-100">Filter</button>
-        </div>
+    <div class="fan-field flex-grow-1" style="min-width: 220px;">
+        <label class="fan-label">Season</label>
+        <select name="seasonNo" class="fan-select form-select">
+            <option value="0" selected="@(Model.SelectedSeasonNo == 0)">All seasons</option>
+            @foreach (var s in Model.Seasons)
+            {
+                <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">@s.SeasonName</option>
+            }
+        </select>
     </div>
+    <div class="fan-field flex-grow-1" style="min-width: 220px;">
+        <label class="fan-label">Stage</label>
+        <select name="stageNo" class="fan-select form-select">
+            <option value="">All stages</option>
+            @foreach (var st in Model.Stages)
+            {
+                <option value="@st.Id" selected="@(Model.SelectedStageNo == st.Id)">@st.Name</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="fan-btn fan-btn-primary">Show matches</button>
 </form>
 
-<div class="surface">
-    @if (Model.Matches.Count > 0)
+@if (groupedByStage.Count > 0)
+{
+    foreach (var stageGroup in groupedByStage)
     {
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Stage</th>
-                        <th class="text-end">Home</th>
-                        <th class="text-center">Score</th>
-                        <th>Away</th>
-                        <th>Venue</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var m in Model.Matches)
-                    {
-                        var canBook = !m.IsPlayed && m.MatchDatetime > DateTime.Now;
-                        <tr>
-                            <td class="tabular small text-muted text-nowrap">
-                                <div>@m.MatchDatetime.ToString("dd MMM yyyy")</div>
-                                <div>@m.MatchDatetime.ToString("HH:mm")</div>
-                            </td>
-                            <td>
-                                <span class="status-pill pill-neutral">@m.StageName</span>
-                                <div class="small text-muted mt-1 tabular">@m.SeasonName</div>
-                            </td>
-                            <td class="text-end fw-semibold">
-                                <a asp-controller="Teams" asp-action="Details" asp-route-id="@m.HomeTeamNo" class="text-decoration-none text-dark">@m.HomeTeamName</a>
-                            </td>
-                            <td class="text-center">
-                                <a asp-action="Details" asp-route-id="@m.MatchNo" class="text-decoration-none">
-                                    @if (m.IsPlayed)
-                                    {
-                                        <span class="score-chip">@m.HomeGoals - @m.AwayGoals</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="score-chip score-chip-upcoming">vs</span>
-                                    }
-                                </a>
-                            </td>
-                            <td class="fw-semibold">
-                                <a asp-controller="Teams" asp-action="Details" asp-route-id="@m.AwayTeamNo" class="text-decoration-none text-dark">@m.AwayTeamName</a>
-                            </td>
-                            <td class="small text-muted">@m.StadiumName</td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@m.MatchNo" class="btn btn-sm btn-outline-secondary">Details</a>
+        <section class="fan-stage-group">
+            <h2 class="fan-stage-heading">
+                <span>@stageGroup.Key</span>
+                <span class="tabular">@stageGroup.Count() matches</span>
+            </h2>
+
+            <div class="fan-match-grid">
+                @foreach (var m in stageGroup)
+                {
+                    var canBook = !m.IsPlayed && m.MatchDatetime > DateTime.Now;
+                    <div class="fan-match-card">
+                        <div class="fan-match-top">
+                            <span>@m.SeasonName</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("ddd, dd MMM yyyy")</span>
+                        </div>
+
+                        <div class="fan-match-body">
+                            <a asp-controller="Teams" asp-action="Details" asp-route-id="@m.HomeTeamNo" class="fan-match-team fan-match-team-home">
+                                @m.HomeTeamName
+                            </a>
+
+                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-match-center">
+                                @if (m.IsPlayed)
+                                {
+                                    <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
+                                    <span class="fan-ft-badge">FT</span>
+                                }
+                                else
+                                {
+                                    <div class="fan-kickoff-big">@m.MatchDatetime.ToString("HH:mm")</div>
+                                }
+                            </a>
+
+                            <a asp-controller="Teams" asp-action="Details" asp-route-id="@m.AwayTeamNo" class="fan-match-team fan-match-team-away">
+                                @m.AwayTeamName
+                            </a>
+                        </div>
+
+                        <div class="fan-match-foot">
+                            <span>@m.StadiumName</span>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-secondary">Match centre</a>
                                 @if (canBook)
                                 {
-                                    <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="btn btn-sm btn-primary ms-1">Book Ticket</a>
+                                    <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">Tickets</a>
                                 }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
     }
-    else
-    {
-        <div class="empty-state">No matches found for this filter.</div>
-    }
-</div>
+}
+else
+{
+    <div class="fan-empty">No matches yet this season for that filter.</div>
+}

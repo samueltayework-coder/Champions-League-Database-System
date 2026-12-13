@@ -27,7 +27,6 @@
 
 @if (Model.SelectedSeason != null)
 {
-    <!-- Season Control Bar -->
     <div class="filter-bar d-flex flex-wrap justify-content-between align-items-center gap-3">
         <form method="get" class="d-flex align-items-center gap-2">
             <label class="form-label mb-0 text-nowrap">Season</label>
@@ -62,73 +61,41 @@
     </div>
 
     <div class="row g-4">
-        <!-- Country Quotas (UEFA Member Countries Only, Clean Names) -->
         <div class="col-lg-5">
             <div class="surface">
                 <div class="surface-header">
                     <h2 class="surface-title">Country Quotas</h2>
                     <span class="status-pill pill-neutral tabular">Sum @Model.TotalQuotaSum / 36</span>
                 </div>
-                <div class="surface-body border-bottom">
-                    <form method="post" asp-action="SetCountryQuota" class="row g-2">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
-                        <div class="col-7">
-                            <select name="countryNo" class="form-select form-select-sm" required>
-                                <option value="">Select country</option>
-                                @foreach (var c in Model.Countries)
-                                {
-                                    <option value="@c.Id">@c.Name</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-3">
-                            <input type="number" name="quota" class="form-control form-control-sm tabular" value="4" min="0" max="36" required />
-                        </div>
-                        <div class="col-2">
-                            <button type="submit" class="btn btn-sm btn-primary w-100">Set</button>
-                        </div>
-                    </form>
+                <div class="surface-body border-bottom py-2">
+                    <span class="small text-muted">Automatically calculated from participating clubs in @Model.SelectedSeason.SeasonName.</span>
                 </div>
                 @if (Model.CountryQuotas.Count > 0)
                 {
-                    <table class="data-table">
-                        <thead>
-                            <tr><th>Country</th><th class="text-end">Quota</th><th class="text-end">Actual</th><th class="text-end">Status</th><th></th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var q in Model.CountryQuotas)
-                            {
-                                <tr>
-                                    <td class="fw-semibold">@q.CountryName</td>
-                                    <td class="text-end tabular">@q.RequiredQuota</td>
-                                    <td class="text-end tabular">@q.RegisteredTeams</td>
-                                    <td class="text-end">
-                                        <span class="status-pill @(q.IsSatisfied ? "pill-success" : "pill-danger")">@(q.IsSatisfied ? "Met" : "Short")</span>
-                                    </td>
-                                    <td class="text-end">
-                                        <form method="post" asp-action="DeleteCountryQuota" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
-                                            <input type="hidden" name="countryNo" value="@q.CountryNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove quota">
-                                                <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Country</th><th class="text-end">Quota</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var q in Model.CountryQuotas)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@q.CountryName</td>
+                                        <td class="text-end tabular">@q.RequiredQuota</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 }
                 else
                 {
-                    <div class="empty-state">No country quotas defined.</div>
+                    <div class="empty-state">Add clubs to this season to generate country quotas automatically.</div>
                 }
             </div>
         </div>
 
-        <!-- Participating Clubs -->
         <div class="col-lg-7">
             <div class="surface">
                 <div class="surface-header">
@@ -186,7 +153,6 @@
         </div>
     </div>
 
-    <!-- Add Brand-New Club & Register into Season Modal -->
     <div class="modal fade" id="newClubInSeasonModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -246,7 +212,6 @@
     </div>
 }
 
-<!-- Create Season Modal -->
 <div class="modal fade" id="createSeasonModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

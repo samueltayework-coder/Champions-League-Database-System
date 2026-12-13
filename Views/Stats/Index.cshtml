@@ -1,16 +1,17 @@
 @model ChampionsLeague.Models.StatsDashboardViewModel
 
 @{
-    ViewData["Title"] = "Statistics";
+    ViewData["Title"] = "Stats";
 }
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">Statistics</h1>
-        <p class="page-subtitle">Top scorers, playmakers, and disciplinary records</p>
+        <span class="fan-kicker">Season Numbers</span>
+        <h1 class="fan-page-title">Statistics</h1>
+        <p class="fan-page-sub">Top scorers, playmakers, and disciplinary leaders.</p>
     </div>
-    <form method="get" class="d-flex align-items-center gap-2">
-        <select name="seasonNo" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()" aria-label="Filter by season">
+    <form method="get">
+        <select name="seasonNo" class="fan-select" onchange="this.form.submit()" aria-label="Filter by season">
             <option value="" selected="@(!Model.SelectedSeasonNo.HasValue)">All Seasons</option>
             @foreach (var s in Model.Seasons)
             {
@@ -22,114 +23,140 @@
 
 <partial name="_StatsNav" />
 
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="surface h-100">
-            <div class="surface-header">
-                <h2 class="surface-title">Top Scorers</h2>
+<section class="fan-section">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="fan-section-head mb-3">
+                <h2 class="fan-section-title">Top Scorers</h2>
             </div>
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr><th>#</th><th>Player</th><th>Club</th><th class="text-end">Norm</th><th class="text-end">Pen</th><th class="text-end">Set</th><th class="text-end">Goals</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.TopScorers.Count > 0)
-                        {
-                            int rank = 1;
-                            foreach (var p in Model.TopScorers)
-                            {
+            @if (Model.TopScorers.Count > 0)
+            {
+                <div class="fan-card">
+                    <div class="fan-table-wrap">
+                        <table class="fan-table">
+                            <thead>
                                 <tr>
-                                    <td class="tabular text-muted fw-semibold">@(rank++)</td>
-                                    <td>
-                                        <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a>
-                                        <div class="small text-muted">@p.Nationality</div>
-                                    </td>
-                                    <td class="small">@p.TeamName</td>
-                                    <td class="text-end tabular text-muted">@p.NormalGoals</td>
-                                    <td class="text-end tabular text-muted">@p.PenaltyGoals</td>
-                                    <td class="text-end tabular text-muted">@p.SetPieceGoals</td>
-                                    <td class="text-end tabular fw-bold">@p.TotalGoals</td>
+                                    <th>#</th>
+                                    <th>Player</th>
+                                    <th>Club</th>
+                                    <th class="text-end">Norm</th>
+                                    <th class="text-end">Pen</th>
+                                    <th class="text-end">Set</th>
+                                    <th class="text-end">Goals</th>
                                 </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="7" class="empty-state">No scoring records yet.</td></tr>
-                        }
-                    </tbody>
-                </table>
+                            </thead>
+                            <tbody>
+                                @{ int sRank = 1; }
+                                @foreach (var p in Model.TopScorers)
+                                {
+                                    <tr>
+                                        <td class="tabular fw-bold" style="color: var(--muted);">@(sRank++)</td>
+                                        <td>
+                                            <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-bold" style="color: var(--ink);">@p.PlayerName</a>
+                                            <div style="font-size: 13px; color: var(--muted);">@p.Nationality</div>
+                                        </td>
+                                        <td style="font-size: 14px; color: var(--muted);">@p.TeamName</td>
+                                        <td class="text-end tabular" style="color: var(--muted);">@p.NormalGoals</td>
+                                        <td class="text-end tabular" style="color: var(--muted);">@p.PenaltyGoals</td>
+                                        <td class="text-end tabular" style="color: var(--muted);">@p.SetPieceGoals</td>
+                                        <td class="text-end tabular fw-bold" style="color: var(--brand); font-size: 18px;">@p.TotalGoals</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="fan-empty">No goals have been scored yet.</div>
+            }
+        </div>
+
+        <div class="col-lg-6">
+            <div class="fan-section-head mb-3">
+                <h2 class="fan-section-title">Top Assisters</h2>
             </div>
+            @if (Model.TopAssisters.Count > 0)
+            {
+                <div class="fan-card">
+                    <div class="fan-table-wrap">
+                        <table class="fan-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Player</th>
+                                    <th>Club</th>
+                                    <th class="text-end">Apps</th>
+                                    <th class="text-end">Assists</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int aRank = 1; }
+                                @foreach (var p in Model.TopAssisters)
+                                {
+                                    <tr>
+                                        <td class="tabular fw-bold" style="color: var(--muted);">@(aRank++)</td>
+                                        <td>
+                                            <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-bold" style="color: var(--ink);">@p.PlayerName</a>
+                                            <div style="font-size: 13px; color: var(--muted);">@p.Nationality</div>
+                                        </td>
+                                        <td style="font-size: 14px; color: var(--muted);">@p.TeamName</td>
+                                        <td class="text-end tabular" style="color: var(--muted);">@p.MatchesPlayed</td>
+                                        <td class="text-end tabular fw-bold" style="color: var(--brand); font-size: 18px;">@p.TotalAssists</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="fan-empty">No assists recorded yet.</div>
+            }
         </div>
     </div>
+</section>
 
-    <div class="col-lg-6">
-        <div class="surface h-100">
-            <div class="surface-header">
-                <h2 class="surface-title">Top Assisters</h2>
-            </div>
-            <div class="table-responsive">
-                <table class="data-table">
+<section class="fan-section">
+    <div class="fan-section-head">
+        <h2 class="fan-section-title">Disciplinary Leaderboard</h2>
+        <a asp-action="Cards" asp-route-seasonNo="@Model.SelectedSeasonNo" class="fan-section-link">Full cards log</a>
+    </div>
+
+    @if (Model.DisciplineLeaderboard.Count > 0)
+    {
+        <div class="fan-card">
+            <div class="fan-table-wrap">
+                <table class="fan-table">
                     <thead>
-                        <tr><th>#</th><th>Player</th><th>Club</th><th class="text-end">Apps</th><th class="text-end">Assists</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.TopAssisters.Count > 0)
-                        {
-                            int rank = 1;
-                            foreach (var p in Model.TopAssisters)
-                            {
-                                <tr>
-                                    <td class="tabular text-muted fw-semibold">@(rank++)</td>
-                                    <td>
-                                        <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a>
-                                        <div class="small text-muted">@p.Nationality</div>
-                                    </td>
-                                    <td class="small">@p.TeamName</td>
-                                    <td class="text-end tabular text-muted">@p.MatchesPlayed</td>
-                                    <td class="text-end tabular fw-bold">@p.TotalAssists</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="5" class="empty-state">No assists recorded yet.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="surface">
-    <div class="surface-header">
-        <h2 class="surface-title">Disciplinary Leaderboard</h2>
-        <a asp-action="Cards" asp-route-seasonNo="@Model.SelectedSeasonNo" class="small text-decoration-none">Full cards log</a>
-    </div>
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr><th>Player</th><th>Club</th><th class="text-center">Yellow</th><th class="text-center">Red</th></tr>
-            </thead>
-            <tbody>
-                @if (Model.DisciplineLeaderboard.Count > 0)
-                {
-                    foreach (var d in Model.DisciplineLeaderboard)
-                    {
                         <tr>
-                            <td><a asp-controller="Players" asp-action="Details" asp-route-id="@d.PersonNo" class="fw-semibold text-decoration-none text-dark">@d.PlayerName</a></td>
-                            <td class="small text-muted">@d.TeamName</td>
-                            <td class="text-center tabular"><span class="status-pill pill-warning">@d.YellowCards</span></td>
-                            <td class="text-center tabular"><span class="status-pill pill-danger">@d.RedCards</span></td>
+                            <th>Player</th>
+                            <th>Club</th>
+                            <th class="text-end">Yellow</th>
+                            <th class="text-end">Red</th>
                         </tr>
-                    }
-                }
-                else
-                {
-                    <tr><td colspan="4" class="empty-state">No cards issued yet.</td></tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.DisciplineLeaderboard)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@d.PersonNo" class="fw-bold" style="color: var(--ink);">@d.PlayerName</a>
+                                </td>
+                                <td style="color: var(--muted);">@d.TeamName</td>
+                                <td class="text-end tabular"><span class="fan-tag">@d.YellowCards</span></td>
+                                <td class="text-end tabular"><span class="fan-tag @(d.RedCards > 0 ? "fan-tag-pop" : "")">@d.RedCards</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="fan-empty">Clean sheet so far &mdash; no cards issued yet.</div>
+    }
+</section>

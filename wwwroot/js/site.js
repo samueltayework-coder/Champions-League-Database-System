@@ -1,6 +1,4 @@
-// Lightweight, progressive-enhancement UI interactions
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. Tickets/Buy: Collapse new-fan inputs when an existing fan account is selected
     const fanSelect = document.getElementById("existingFanSelect");
     const newFanSection = document.getElementById("newFanSection");
     if (fanSelect && newFanSection) {
@@ -12,9 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
         toggleNewFan();
     }
 
-    // 2. Admin/Matches: Auto-select home team's stadium when scheduling a match
     const homeTeamSelect = document.getElementById("homeTeamSelect");
     const stadiumSelect = document.getElementById("matchStadiumSelect");
+    const scheduleMatchModal = document.getElementById("scheduleMatchModal");
     if (homeTeamSelect && stadiumSelect) {
         const syncStadium = () => {
             const opt = homeTeamSelect.options[homeTeamSelect.selectedIndex];
@@ -22,10 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (stdId) stadiumSelect.value = stdId;
         };
         homeTeamSelect.addEventListener("change", syncStadium);
+        if (scheduleMatchModal) {
+            scheduleMatchModal.addEventListener("show.bs.modal", syncStadium);
+        }
         syncStadium();
     }
 
-    // 3. Admin/MatchManage: Auto-select credited team when picking goal scorer or Own-goal
     const goalForm = document.getElementById("addGoalForm");
     const scorerSelect = document.getElementById("goalScorerSelect");
     const goalTeamSelect = document.getElementById("goalTeamSelect");
@@ -49,7 +49,6 @@ document.addEventListener("DOMContentLoaded", () => {
         goalTypeSelect.addEventListener("change", syncCreditedTeam);
     }
 
-    // 4. Admin/Teams: Populate Edit Team modal
     document.querySelectorAll(".edit-team-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             document.getElementById("editTeamNo").value = btn.dataset.teamNo || "";
@@ -59,7 +58,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // 5. Admin/People: Populate Edit Player modal
     document.querySelectorAll(".edit-player-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             document.getElementById("editPlayerNo").value = btn.dataset.personNo || "";
@@ -71,7 +69,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // 6. Restrict fans from switching to Admin while performing an active task (form input or open task modal)
     const adminPortalLink = document.getElementById("adminPortalLink");
     if (adminPortalLink) {
         let taskLocked = false;
@@ -104,7 +101,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // 7. Admin/Seasons: Toggle new stadium fields when choosing an existing stadium
     const newClubStadiumSelect = document.getElementById("newClubStadiumSelect");
     const newClubStadiumFields = document.getElementById("newClubStadiumFields");
     if (newClubStadiumSelect && newClubStadiumFields) {
@@ -114,4 +110,29 @@ document.addEventListener("DOMContentLoaded", () => {
         newClubStadiumSelect.addEventListener("change", toggleStadiumFields);
         toggleStadiumFields();
     }
+
+    document.querySelectorAll("input[data-filter-target]").forEach((input) => {
+        const container = document.querySelector(input.getAttribute("data-filter-target"));
+        const itemSelector = input.getAttribute("data-filter-item") || "tbody tr";
+        const countSelector = input.getAttribute("data-filter-count");
+        const countEl = countSelector ? document.querySelector(countSelector) : null;
+        if (!container) return;
+
+        const applyFilter = () => {
+            const term = input.value.trim().toLowerCase();
+            const items = container.querySelectorAll(itemSelector);
+            let visible = 0;
+            items.forEach((el) => {
+                const text = (el.textContent || "").toLowerCase();
+                const match = term === "" || text.includes(term);
+                el.classList.toggle("d-none", !match);
+                if (match) visible++;
+            });
+            if (countEl) {
+                countEl.textContent = `${visible} shown`;
+            }
+        };
+
+        input.addEventListener("input", applyFilter);
+    });
 });

@@ -2,9 +2,25 @@
 
 @{
     ViewData["Title"] = $"{Model.Match.HomeTeamName} vs {Model.Match.AwayTeamName}";
+    var canBook = !Model.Match.IsPlayed && Model.Match.MatchDatetime > DateTime.Now;
+
+    var timeline = new List<(int Minute, string Kind, string Title, string Subtitle, string TeamName, int PersonNo)>();
+    foreach (var g in Model.Goals)
+    {
+        var sub = string.IsNullOrEmpty(g.AssistPlayerName)
+            ? g.GoalType
+            : $"{g.GoalType} · Assist: {g.AssistPlayerName}";
+        timeline.Add((g.GoalMinute, "goal", g.ScorerName, sub, g.TeamName, g.ScorerPersonNo));
+    }
+    foreach (var c in Model.Cards)
+    {
+        var kind = c.CardType.Equals("Red", StringComparison.OrdinalIgnoreCase) ? "red" : "yellow";
+        timeline.Add((c.CardMinute, kind, c.PlayerName, $"{c.CardType} card", c.TeamName, c.PersonNo));
+    }
+    var orderedTimeline = timeline.OrderBy(e => e.Minute).ToList();
 }
 
-<div class="breadcrumb-mini">
+<div class="fan-breadcrumb">
     <a asp-action="Index">Matches</a>
     <span>/</span>
     <span>@Model.Match.SeasonName</span>
@@ -12,247 +28,217 @@
     <span>@Model.Match.StageName</span>
 </div>
 
-<!-- Match Scoreboard -->
-<div class="scoreboard-band mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center small opacity-75 mb-3">
-        <span>@Model.Match.SeasonName · @Model.Match.StageName</span>
-        <span class="status-pill @(Model.Match.IsPlayed ? "pill-success" : "pill-warning")">
-            @(Model.Match.IsPlayed ? "Full Time" : "Upcoming")
+<section class="fan-scoreboard" aria-label="Match scoreboard">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <span class="fan-kicker" style="color: rgba(255,255,255,0.72);">
+            @Model.Match.SeasonName &middot; @Model.Match.StageName &middot; @Model.Match.StadiumName
         </span>
+        @if (Model.Match.IsPlayed)
+        {
+            <span class="fan-ft-badge">Full time</span>
+        }
+        else
+        {
+            <span class="fan-kicker" style="color: var(--pop);">Upcoming kickoff</span>
+        }
     </div>
 
-    <div class="row align-items-center text-center py-2">
-        <div class="col-md-4 text-md-end">
-            <a asp-controller="Teams" asp-action="Details" asp-route-id="@Model.Match.HomeTeamNo" class="fs-4 fw-bold text-white text-decoration-none">
+    <div class="fan-scoreboard-grid">
+        <div class="text-md-end">
+            <a asp-controller="Teams" asp-action="Details" asp-route-id="@Model.Match.HomeTeamNo" class="fan-scoreboard-team">
                 @Model.Match.HomeTeamName
             </a>
         </div>
-        <div class="col-md-4 my-2 my-md-0">
+
+        <div>
             @if (Model.Match.IsPlayed)
             {
-                <div class="fs-1 fw-bold tabular">@Model.Match.HomeGoals &ndash; @Model.Match.AwayGoals</div>
+                <div class="fan-scoreboard-score">@Model.Match.HomeGoals &ndash; @Model.Match.AwayGoals</div>
             }
             else
             {
-                <div class="fs-3 fw-semibold opacity-75">VS</div>
+                <div class="fan-scoreboard-time">@Model.Match.MatchDatetime.ToString("HH:mm")</div>
             }
-            <div class="small opacity-75 tabular">@Model.Match.MatchDatetime.ToString("ddd, dd MMM yyyy · HH:mm")</div>
+            <div class="text-center mt-2 tabular" style="font-size: 13px; color: rgba(255,255,255,0.75);">
+                @Model.Match.MatchDatetime.ToString("dddd, dd MMM yyyy")
+            </div>
         </div>
-        <div class="col-md-4 text-md-start">
-            <a asp-controller="Teams" asp-action="Details" asp-route-id="@Model.Match.AwayTeamNo" class="fs-4 fw-bold text-white text-decoration-none">
+
+        <div class="text-md-start">
+            <a asp-controller="Teams" asp-action="Details" asp-route-id="@Model.Match.AwayTeamNo" class="fan-scoreboard-team">
                 @Model.Match.AwayTeamName
             </a>
         </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top border-light border-opacity-10 pt-3 mt-3 small">
-        <div class="d-flex flex-wrap gap-3 opacity-75">
-            <span>
-                <svg class="icon icon-sm me-1"><use href="#icon-map-pin" /></svg>
-                @Model.Match.StadiumName
-            </span>
-            <span class="tabular">
-                <svg class="icon icon-sm me-1"><use href="#icon-ticket" /></svg>
-                @Model.Match.TicketsSold.ToString("N0") / @Model.Match.StadiumCapacity.ToString("N0") sold
-            </span>
-        </div>
-        <div class="d-flex gap-2">
-            @if (!Model.Match.IsPlayed && Model.Match.MatchDatetime > DateTime.Now)
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3" style="border-top: 1px solid rgba(255,255,255,0.16);">
+        <span class="tabular" style="font-size: 14px; color: rgba(255,255,255,0.78);">
+            @Model.Match.TicketsSold.ToString("N0") / @Model.Match.StadiumCapacity.ToString("N0") seats sold
+        </span>
+        <div class="d-flex flex-wrap gap-2">
+            @if (canBook)
             {
-                <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@Model.Match.MatchNo" class="btn btn-sm btn-primary">
-                    <svg class="icon icon-sm"><use href="#icon-ticket" /></svg>
-                    Book Ticket
+                <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@Model.Match.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">
+                    Get tickets
                 </a>
             }
-            <a asp-action="Index" class="btn btn-sm btn-outline-light">All Matches</a>
+            <a asp-action="Index" class="fan-btn fan-btn-sm fan-btn-on-brand">All matches</a>
         </div>
     </div>
-</div>
+</section>
 
-<!-- Events Row -->
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="surface h-100">
-            <div class="surface-header">
-                <h2 class="surface-title">
-                    <svg class="icon"><use href="#icon-goal" /></svg>
-                    Goals
-                </h2>
-                <span class="status-pill pill-neutral tabular">@Model.Goals.Count</span>
-            </div>
-            @if (Model.Goals.Count > 0)
-            {
-                <table class="data-table">
-                    <tbody>
-                        @foreach (var g in Model.Goals)
-                        {
-                            <tr>
-                                <td class="tabular fw-bold text-muted" style="width:52px">@g.GoalMinute'</td>
-                                <td>
-                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@g.ScorerPersonNo" class="fw-semibold text-decoration-none text-dark">@g.ScorerName</a>
-                                    @if (!string.IsNullOrEmpty(g.AssistPlayerName))
-                                    {
-                                        <div class="small text-muted">Assist: @g.AssistPlayerName</div>
-                                    }
-                                </td>
-                                <td><span class="status-pill pill-neutral">@g.GoalType</span></td>
-                                <td class="text-end small text-muted">@g.TeamName</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <div class="empty-state">No goals recorded.</div>
-            }
-        </div>
+<section class="fan-section" aria-label="Line-ups">
+    <div class="fan-section-head">
+        <h2 class="fan-section-title">Line-ups</h2>
     </div>
 
-    <div class="col-lg-6">
-        <div class="surface mb-4">
-            <div class="surface-header">
-                <h2 class="surface-title">
-                    <svg class="icon"><use href="#icon-card" /></svg>
-                    Discipline
-                </h2>
-                <span class="status-pill pill-neutral tabular">@Model.Cards.Count</span>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="fan-card fan-card-body h-100">
+                <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
+                    <h3 class="fan-entity-title">@Model.Match.HomeTeamName</h3>
+                    <span class="fan-kicker tabular">@Model.HomeLineup.Count players</span>
+                </div>
+
+                @if (Model.HomeLineup.Count > 0)
+                {
+                    foreach (var p in Model.HomeLineup.OrderByDescending(x => x.IsStarter).ThenBy(x => x.ShirtNumber))
+                    {
+                        <div class="fan-lineup-row @(p.IsStarter ? "" : "is-sub")">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="fan-shirt-num" style="font-size: 32px; -webkit-text-stroke: 1.5px var(--brand); min-width: 36px;">@p.ShirtNumber</span>
+                                <div>
+                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold" style="color: var(--ink);">@p.PlayerName</a>
+                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "Starter" : "Sub")</div>
+                                </div>
+                            </div>
+                            <div class="text-end tabular" style="font-size: 14px; color: var(--muted);">
+                                <span>@p.MinutesPlayed'</span>
+                                @if (p.Goals > 0)
+                                {
+                                    <span class="fan-tag fan-tag-win ms-2">@p.Goals G</span>
+                                }
+                                @if (p.Assists > 0)
+                                {
+                                    <span class="fan-tag ms-1">@p.Assists A</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="py-4" style="color: var(--muted);">Starting line-up hasn't been announced yet.</div>
+                }
             </div>
-            @if (Model.Cards.Count > 0)
-            {
-                <table class="data-table">
-                    <tbody>
-                        @foreach (var c in Model.Cards)
-                        {
-                            <tr>
-                                <td class="tabular fw-bold text-muted" style="width:52px">@c.CardMinute'</td>
-                                <td style="width:32px">
-                                    <span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")" title="@c.CardType Card"></span>
-                                </td>
-                                <td>
-                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@c.PersonNo" class="fw-semibold text-decoration-none text-dark">@c.PlayerName</a>
-                                </td>
-                                <td class="text-end small text-muted">@c.TeamName</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <div class="empty-state">No cards issued.</div>
-            }
         </div>
 
-        <div class="surface">
-            <div class="surface-header">
-                <h2 class="surface-title">
-                    <svg class="icon"><use href="#icon-flag" /></svg>
-                    Officials
-                </h2>
-            </div>
-            @if (Model.Referees.Count > 0)
-            {
-                <table class="data-table">
-                    <tbody>
-                        @foreach (var r in Model.Referees)
-                        {
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">@r.RefereeName</div>
-                                    <div class="small text-muted">@r.Nationality · @r.RefereeCategory</div>
-                                </td>
-                                <td class="text-end"><span class="status-pill pill-neutral">@r.RefereeRole</span></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <div class="empty-state">No officials assigned.</div>
-            }
-        </div>
-    </div>
-</div>
+        <div class="col-lg-6">
+            <div class="fan-card fan-card-body h-100">
+                <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
+                    <h3 class="fan-entity-title">@Model.Match.AwayTeamName</h3>
+                    <span class="fan-kicker tabular">@Model.AwayLineup.Count players</span>
+                </div>
 
-<!-- Lineups -->
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="surface">
-            <div class="surface-header">
-                <h2 class="surface-title">@Model.Match.HomeTeamName Lineup</h2>
-                <span class="status-pill pill-neutral tabular">@Model.HomeLineup.Count</span>
-            </div>
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr><th>#</th><th>Player</th><th>Role</th><th class="text-end">Min</th><th class="text-end">G</th><th class="text-end">A</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.HomeLineup.Count > 0)
-                        {
-                            foreach (var p in Model.HomeLineup)
-                            {
-                                <tr>
-                                    <td class="tabular text-muted fw-semibold">@p.ShirtNumber</td>
-                                    <td>
-                                        <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a>
-                                        <div class="small text-muted">@p.PositionName</div>
-                                    </td>
-                                    <td><span class="status-pill @(p.IsStarter ? "pill-success" : "pill-neutral")">@(p.IsStarter ? "XI" : "Sub")</span></td>
-                                    <td class="text-end tabular">@p.MinutesPlayed'</td>
-                                    <td class="text-end tabular fw-semibold">@p.Goals</td>
-                                    <td class="text-end tabular">@p.Assists</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="6" class="empty-state">Lineup not announced.</td></tr>
-                        }
-                    </tbody>
-                </table>
+                @if (Model.AwayLineup.Count > 0)
+                {
+                    foreach (var p in Model.AwayLineup.OrderByDescending(x => x.IsStarter).ThenBy(x => x.ShirtNumber))
+                    {
+                        <div class="fan-lineup-row @(p.IsStarter ? "" : "is-sub")">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="fan-shirt-num" style="font-size: 32px; -webkit-text-stroke: 1.5px var(--brand); min-width: 36px;">@p.ShirtNumber</span>
+                                <div>
+                                    <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold" style="color: var(--ink);">@p.PlayerName</a>
+                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "Starter" : "Sub")</div>
+                                </div>
+                            </div>
+                            <div class="text-end tabular" style="font-size: 14px; color: var(--muted);">
+                                <span>@p.MinutesPlayed'</span>
+                                @if (p.Goals > 0)
+                                {
+                                    <span class="fan-tag fan-tag-win ms-2">@p.Goals G</span>
+                                }
+                                @if (p.Assists > 0)
+                                {
+                                    <span class="fan-tag ms-1">@p.Assists A</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="py-4" style="color: var(--muted);">Starting line-up hasn't been announced yet.</div>
+                }
             </div>
         </div>
     </div>
+</section>
 
-    <div class="col-lg-6">
-        <div class="surface">
-            <div class="surface-header">
-                <h2 class="surface-title">@Model.Match.AwayTeamName Lineup</h2>
-                <span class="status-pill pill-neutral tabular">@Model.AwayLineup.Count</span>
+<section class="fan-section" aria-label="Match timeline and officials">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="fan-card fan-card-body h-100">
+                <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
+                    <h2 class="fan-entity-title">Match timeline</h2>
+                    <span class="fan-kicker tabular">@Model.Goals.Count goals &middot; @Model.Cards.Count cards</span>
+                </div>
+
+                @if (orderedTimeline.Count > 0)
+                {
+                    <ul class="fan-timeline">
+                        @foreach (var ev in orderedTimeline)
+                        {
+                            var dotCls = ev.Kind == "goal"
+                                ? "fan-timeline-dot-goal"
+                                : (ev.Kind == "red" ? "fan-timeline-dot-red" : "fan-timeline-dot-yellow");
+                            <li class="fan-timeline-item">
+                                <span class="fan-timeline-dot @dotCls"></span>
+                                <div class="d-flex align-items-baseline gap-3">
+                                    <span class="fan-timeline-min">@ev.Minute'</span>
+                                    <div>
+                                        <a asp-controller="Players" asp-action="Details" asp-route-id="@ev.PersonNo" class="fw-semibold" style="color: var(--ink);">
+                                            @ev.Title
+                                        </a>
+                                        <div style="font-size: 14px; color: var(--muted);">@ev.Subtitle</div>
+                                    </div>
+                                </div>
+                                <span class="fan-kicker">@ev.TeamName</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="py-4" style="color: var(--muted);">No goals or cards yet in this match.</div>
+                }
             </div>
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr><th>#</th><th>Player</th><th>Role</th><th class="text-end">Min</th><th class="text-end">G</th><th class="text-end">A</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.AwayLineup.Count > 0)
-                        {
-                            foreach (var p in Model.AwayLineup)
-                            {
-                                <tr>
-                                    <td class="tabular text-muted fw-semibold">@p.ShirtNumber</td>
-                                    <td>
-                                        <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold text-decoration-none text-dark">@p.PlayerName</a>
-                                        <div class="small text-muted">@p.PositionName</div>
-                                    </td>
-                                    <td><span class="status-pill @(p.IsStarter ? "pill-success" : "pill-neutral")">@(p.IsStarter ? "XI" : "Sub")</span></td>
-                                    <td class="text-end tabular">@p.MinutesPlayed'</td>
-                                    <td class="text-end tabular fw-semibold">@p.Goals</td>
-                                    <td class="text-end tabular">@p.Assists</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="6" class="empty-state">Lineup not announced.</td></tr>
-                        }
-                    </tbody>
-                </table>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="fan-card fan-card-body h-100">
+                <div class="pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
+                    <h2 class="fan-entity-title">Match officials</h2>
+                </div>
+
+                @if (Model.Referees.Count > 0)
+                {
+                    foreach (var r in Model.Referees)
+                    {
+                        <div class="fan-lineup-row">
+                            <div>
+                                <div class="fw-semibold">@r.RefereeName</div>
+                                <div class="fan-kicker">@r.Nationality &middot; @r.RefereeCategory</div>
+                            </div>
+                            <span class="fan-tag">@r.RefereeRole</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="py-4" style="color: var(--muted);">Officials haven't been assigned yet.</div>
+                }
             </div>
         </div>
     </div>
-</div>
+</section>

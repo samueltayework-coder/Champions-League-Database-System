@@ -4,131 +4,111 @@
     ViewData["Title"] = Model.Team.TeamName;
 }
 
-<div class="breadcrumb-mini">
+<div class="fan-breadcrumb">
     <a asp-action="Index">Teams</a>
     <span>/</span>
     <span>@Model.Team.TeamName</span>
 </div>
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <h1 class="page-title">@Model.Team.TeamName</h1>
-            <span class="status-pill pill-info">@Model.Team.CountryName</span>
-        </div>
-        <p class="page-subtitle">
-            <svg class="icon icon-sm me-1"><use href="#icon-map-pin" /></svg>
-            @Model.Team.StadiumName &middot; Capacity <span class="tabular">@Model.Team.StadiumCapacity.ToString("N0")</span>
-        </p>
+        <span class="fan-kicker">@Model.Team.CountryName &middot; @Model.Team.StadiumName (@Model.Team.StadiumCapacity.ToString("N0") seats)</span>
+        <h1 class="fan-page-title">@Model.Team.TeamName</h1>
     </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" class="btn btn-primary">
-            <svg class="icon icon-sm"><use href="#icon-users" /></svg>
-            View Squad
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">All Teams</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" class="fan-btn fan-btn-primary">View squad</a>
+        <a asp-action="Index" class="fan-btn fan-btn-secondary">All teams</a>
     </div>
 </div>
 
-<div class="metric-grid mb-4">
-    <div class="metric-tile"><div class="metric-label">Played</div><div class="metric-value">@Model.TotalMatchesPlayed</div></div>
-    <div class="metric-tile"><div class="metric-label">Wins</div><div class="metric-value">@Model.Wins</div></div>
-    <div class="metric-tile"><div class="metric-label">Draws</div><div class="metric-value">@Model.Draws</div></div>
-    <div class="metric-tile"><div class="metric-label">Losses</div><div class="metric-value">@Model.Losses</div></div>
-    <div class="metric-tile"><div class="metric-label">Goals For</div><div class="metric-value">@Model.GoalsScored</div></div>
-    <div class="metric-tile"><div class="metric-label">Goals Against</div><div class="metric-value">@Model.GoalsConceded</div></div>
-</div>
+<section class="fan-section">
+    <div class="row g-3">
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.TotalMatchesPlayed</div><div class="fan-kicker mt-1">Played</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--win);">@Model.Wins</div><div class="fan-kicker mt-1">Wins</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.Draws</div><div class="fan-kicker mt-1">Draws</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--pop);">@Model.Losses</div><div class="fan-kicker mt-1">Losses</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsScored</div><div class="fan-kicker mt-1">Goals for</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsConceded</div><div class="fan-kicker mt-1">Conceded</div></div></div>
+    </div>
+</section>
 
 <div class="row g-4">
     <div class="col-lg-5">
-        <div class="surface mb-4">
-            <div class="surface-header">
-                <h2 class="surface-title">Coaching Staff</h2>
-            </div>
+        <div class="fan-card fan-card-body mb-4">
+            <h2 class="fan-entity-title pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">Coaching staff</h2>
             @if (Model.Coaches.Count > 0)
             {
-                <table class="data-table">
-                    <tbody>
-                        @foreach (var c in Model.Coaches)
-                        {
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">@c.FullName</div>
-                                    <div class="small text-muted">@c.CoachRole &middot; @c.Nationality</div>
-                                </td>
-                                <td class="text-end"><span class="status-pill pill-neutral">@c.LicenseLevel</span></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                foreach (var c in Model.Coaches)
+                {
+                    <div class="fan-lineup-row">
+                        <div>
+                            <div class="fw-semibold">@c.FullName</div>
+                            <div class="fan-kicker">@c.CoachRole &middot; @c.Nationality</div>
+                        </div>
+                        <span class="fan-tag">@c.LicenseLevel</span>
+                    </div>
+                }
             }
             else
             {
-                <div class="empty-state">No coaches assigned.</div>
+                <div class="py-3" style="color: var(--muted);">No coaching staff listed yet.</div>
             }
         </div>
 
-        <div class="surface">
-            <div class="surface-header">
-                <h2 class="surface-title">Seasons</h2>
-            </div>
-            <div class="surface-body">
-                @if (Model.Seasons.Count > 0)
-                {
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach (var s in Model.Seasons)
-                        {
-                            <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" asp-route-seasonNo="@s.SeasonNo" class="btn btn-sm btn-outline-secondary">
-                                @s.SeasonName
-                            </a>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="text-muted small">Not registered in any season.</div>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-7">
-        <div class="surface">
-            <div class="surface-header">
-                <h2 class="surface-title">Matches</h2>
-            </div>
-            @if (Model.RecentMatches.Count > 0)
+        <div class="fan-card fan-card-body">
+            <h2 class="fan-entity-title pb-3 mb-3" style="border-bottom: 2px solid var(--brand);">Seasons</h2>
+            @if (Model.Seasons.Count > 0)
             {
-                <div>
-                    @foreach (var m in Model.RecentMatches)
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var s in Model.Seasons)
                     {
-                        <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="match-row">
-                            <div class="w-100">
-                                <div class="d-flex justify-content-between small text-muted mb-1">
-                                    <span>@m.SeasonName &middot; @m.StageName</span>
-                                    <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
-                                </div>
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <span class="text-end text-truncate @(m.HomeTeamNo == Model.Team.TeamNo ? "fw-bold" : "")" style="width:39%">@m.HomeTeamName</span>
-                                    @if (m.IsPlayed)
-                                    {
-                                        <span class="score-chip">@m.HomeGoals - @m.AwayGoals</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="score-chip score-chip-upcoming">vs</span>
-                                    }
-                                    <span class="text-start text-truncate @(m.AwayTeamNo == Model.Team.TeamNo ? "fw-bold" : "")" style="width:39%">@m.AwayTeamName</span>
-                                </div>
-                            </div>
+                        <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" asp-route-seasonNo="@s.SeasonNo" class="fan-btn fan-btn-sm fan-btn-secondary">
+                            @s.SeasonName
                         </a>
                     }
                 </div>
             }
             else
             {
-                <div class="empty-state">No matches scheduled.</div>
+                <div style="color: var(--muted);">Not registered in any season yet.</div>
             }
         </div>
+    </div>
+
+    <div class="col-lg-7">
+        <h2 class="fan-section-title mb-3">Club fixtures</h2>
+        @if (Model.RecentMatches.Count > 0)
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var m in Model.RecentMatches)
+                {
+                    <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-match-card" style="color: inherit;">
+                        <div class="fan-match-top">
+                            <span>@m.SeasonName &middot; @m.StageName</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
+                        </div>
+                        <div class="fan-match-body">
+                            <span class="fan-match-team fan-match-team-home">@m.HomeTeamName</span>
+                            <span class="fan-match-center">
+                                @if (m.IsPlayed)
+                                {
+                                    <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
+                                    <span class="fan-ft-badge">FT</span>
+                                }
+                                else
+                                {
+                                    <div class="fan-kickoff-big">@m.MatchDatetime.ToString("HH:mm")</div>
+                                }
+                            </span>
+                            <span class="fan-match-team fan-match-team-away">@m.AwayTeamName</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="fan-empty">No matches scheduled for this club yet.</div>
+        }
     </div>
 </div>

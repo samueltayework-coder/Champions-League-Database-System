@@ -1,13 +1,11 @@
 @{
     var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
 }
-<div class="subnav-bar">
-    <a asp-controller="Stats" asp-action="Index" class="subnav-link @(act == "Index" ? "active" : "")">
-        <svg class="icon icon-sm"><use href="#icon-chart" /></svg>
-        Player Leaderboards
+<div class="fan-pill-tabs">
+    <a asp-controller="Stats" asp-action="Index" class="fan-pill-tab @(act == "Index" ? "active" : "")">
+        Player leaderboards
     </a>
-    <a asp-controller="Stats" asp-action="Cards" class="subnav-link @(act == "Cards" ? "active" : "")">
-        <svg class="icon icon-sm"><use href="#icon-card" /></svg>
-        Disciplinary Cards
+    <a asp-controller="Stats" asp-action="Cards" class="fan-pill-tab @(act == "Cards" ? "active" : "")">
+        Disciplinary cards
     </a>
 </div>

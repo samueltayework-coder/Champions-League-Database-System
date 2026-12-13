@@ -10,7 +10,6 @@
     <span>Match #@Model.Match.MatchNo</span>
 </div>
 
-<!-- Match Operations Scoreboard -->
 <div class="scoreboard-band mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
@@ -31,17 +30,6 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            @if (!Model.Match.IsPlayed && Model.Match.MatchDatetime > DateTime.Now)
-            {
-                <form method="post" asp-action="SetMatchTicketPrice" class="d-inline-flex align-items-center gap-1 bg-white bg-opacity-10 rounded px-2 py-1">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-                    <input type="hidden" name="returnTo" value="MatchManage" />
-                    <span class="small text-white opacity-75">Ticket &euro;</span>
-                    <input type="number" name="price" step="0.01" min="0" value="@Model.Match.TicketPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm tabular text-end" style="width: 82px;" required />
-                    <button type="submit" class="btn btn-sm btn-outline-light">Set</button>
-                </form>
-            }
             <form method="post" asp-action="ToggleMatchPlayed">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
@@ -56,7 +44,6 @@
     </div>
 </div>
 
-<!-- 1. Lineups -->
 <div class="surface mb-4">
     <div class="surface-header">
         <h2 class="surface-title">
@@ -66,7 +53,7 @@
         <form method="post" asp-action="AutoLoadSquads">
             @Html.AntiForgeryToken()
             <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-            <button type="submit" class="btn btn-sm btn-outline-primary">Auto-Load Season Squads</button>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Fill Default XI</button>
         </form>
     </div>
     <div class="surface-body border-bottom">
@@ -155,7 +142,19 @@
                             <td class="text-end tabular">@p.MinutesPlayed'</td>
                             <td class="text-end tabular fw-semibold">@p.Goals</td>
                             <td class="text-end tabular">@p.Assists</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary py-0 me-1 change-lineup-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#changeLineupPlayerModal"
+                                        data-person-no="@p.PersonNo"
+                                        data-player-label="#@p.ShirtNumber @p.PlayerName (@p.PositionName)"
+                                        data-team-no="@p.TeamNo"
+                                        data-team-name="@p.TeamName"
+                                        data-is-starter="@p.IsStarter.ToString().ToLowerInvariant()"
+                                        data-minutes="@p.MinutesPlayed">
+                                    Change
+                                </button>
                                 <form method="post" asp-action="RemoveMatchPlayer" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
@@ -177,7 +176,6 @@
     }
 </div>
 
-<!-- 2. Goals & 3. Cards -->
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
         <div class="surface h-100">
@@ -240,31 +238,33 @@
             </div>
             @if (Model.Goals.Count > 0)
             {
-                <table class="data-table">
-                    <thead><tr><th>Min</th><th>Scorer</th><th>Type</th><th>Team</th><th>Assist</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var g in Model.Goals)
-                        {
-                            <tr>
-                                <td class="tabular fw-bold text-muted">@g.GoalMinute'</td>
-                                <td class="fw-semibold">@g.ScorerName</td>
-                                <td><span class="status-pill pill-neutral">@g.GoalType</span></td>
-                                <td class="small text-muted">@g.TeamName</td>
-                                <td class="small text-muted">@(g.AssistPlayerName ?? "—")</td>
-                                <td class="text-end">
-                                    <form method="post" asp-action="DeleteGoal" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-                                        <input type="hidden" name="goalNo" value="@g.GoalNo" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete goal">
-                                            <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Min</th><th>Scorer</th><th>Type</th><th>Team</th><th>Assist</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var g in Model.Goals)
+                            {
+                                <tr>
+                                    <td class="tabular fw-bold text-muted">@g.GoalMinute'</td>
+                                    <td class="fw-semibold">@g.ScorerName</td>
+                                    <td><span class="status-pill pill-neutral">@g.GoalType</span></td>
+                                    <td class="small text-muted">@g.TeamName</td>
+                                    <td class="small text-muted">@(g.AssistPlayerName ?? "—")</td>
+                                    <td class="text-end">
+                                        <form method="post" asp-action="DeleteGoal" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                                            <input type="hidden" name="goalNo" value="@g.GoalNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete goal">
+                                                <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
             else
             {
@@ -314,29 +314,31 @@
             </div>
             @if (Model.Cards.Count > 0)
             {
-                <table class="data-table">
-                    <thead><tr><th>Min</th><th>Card</th><th>Player</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var c in Model.Cards)
-                        {
-                            <tr>
-                                <td class="tabular text-muted">@c.CardMinute'</td>
-                                <td><span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")" title="@c.CardType"></span></td>
-                                <td class="fw-semibold small">@c.PlayerName</td>
-                                <td class="text-end">
-                                    <form method="post" asp-action="DeleteCard" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-                                        <input type="hidden" name="cardNo" value="@c.CardNo" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete card">
-                                            <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Min</th><th>Card</th><th>Player</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.Cards)
+                            {
+                                <tr>
+                                    <td class="tabular text-muted">@c.CardMinute'</td>
+                                    <td><span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")" title="@c.CardType"></span></td>
+                                    <td class="fw-semibold small">@c.PlayerName</td>
+                                    <td class="text-end">
+                                        <form method="post" asp-action="DeleteCard" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                                            <input type="hidden" name="cardNo" value="@c.CardNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete card">
+                                                <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
             else
             {
@@ -346,7 +348,6 @@
     </div>
 </div>
 
-<!-- 4. Officials -->
 <div class="surface">
     <div class="surface-header">
         <h2 class="surface-title">
@@ -355,58 +356,172 @@
         </h2>
     </div>
     <div class="surface-body border-bottom">
-        <form method="post" asp-action="AssignMatchReferee" class="row g-2">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-            <div class="col-md-5">
-                <select name="personNo" class="form-select form-select-sm" required>
-                    <option value="">Select referee</option>
-                    @foreach (var r in Model.AllReferees)
-                    {
-                        <option value="@r.PersonNo">@r.FullName (@r.Nationality)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-5">
-                <select name="refereeRole" class="form-select form-select-sm" required>
-                    <option value="Main Referee">Main Referee</option>
-                    <option value="Assistant Referee 1">Assistant Referee 1</option>
-                    <option value="Assistant Referee 2">Assistant Referee 2</option>
-                    <option value="Fourth Official">Fourth Official</option>
-                    <option value="VAR">VAR</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-sm btn-primary w-100">Assign</button>
-            </div>
-        </form>
+        @{
+            var allRoles = new[] { "Main Referee", "Assistant Referee 1", "Assistant Referee 2", "Fourth Official", "VAR" };
+            var assignedRoleSet = new HashSet<string>(Model.AssignedReferees.Select(r => r.RefereeRole.Trim()), StringComparer.OrdinalIgnoreCase);
+            var assignedRefIds = new HashSet<int>(Model.AssignedReferees.Select(r => r.PersonNo));
+            var openRoles = allRoles.Where(role => !assignedRoleSet.Contains(role)).ToList();
+            var availableRefs = Model.AllReferees.Where(r => !assignedRefIds.Contains(r.PersonNo)).ToList();
+        }
+        @if (openRoles.Count > 0)
+        {
+            <form method="post" asp-action="AssignMatchReferee" class="row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                <div class="col-md-5">
+                    <select name="personNo" class="form-select form-select-sm" required>
+                        <option value="">Select referee</option>
+                        @foreach (var r in availableRefs)
+                        {
+                            <option value="@r.PersonNo">@r.FullName (@r.Nationality)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <select name="refereeRole" class="form-select form-select-sm" required>
+                        @foreach (var role in openRoles)
+                        {
+                            <option value="@role">@role</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Assign</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="small text-muted">All official positions (Main Referee, Assistant Referees 1 &amp; 2, Fourth Official, VAR) are assigned. Remove an official below to reassign a position.</div>
+        }
     </div>
     @if (Model.AssignedReferees.Count > 0)
     {
-        <table class="data-table">
-            <tbody>
-                @foreach (var r in Model.AssignedReferees)
-                {
-                    <tr>
-                        <td class="fw-semibold">@r.RefereeName <span class="small text-muted">(@r.Nationality)</span></td>
-                        <td><span class="status-pill pill-neutral">@r.RefereeRole</span></td>
-                        <td class="text-end">
-                            <form method="post" asp-action="RemoveMatchReferee" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-                                <input type="hidden" name="personNo" value="@r.PersonNo" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove referee">
-                                    <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="data-table">
+                <tbody>
+                    @foreach (var r in Model.AssignedReferees)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@r.RefereeName <span class="small text-muted">(@r.Nationality)</span></td>
+                            <td><span class="status-pill pill-neutral">@r.RefereeRole</span></td>
+                            <td class="text-end">
+                                <form method="post" asp-action="RemoveMatchReferee" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                                    <input type="hidden" name="personNo" value="@r.PersonNo" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove referee">
+                                        <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
     else
     {
         <div class="empty-state">No officials assigned.</div>
     }
 </div>
+
+<div class="modal fade" id="changeLineupPlayerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="UpdateMatchPlayer">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
+                <input type="hidden" name="oldPersonNo" id="changeOldPersonNo" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Change Lineup Player</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-3">
+                        Club: <strong id="changeTeamName"></strong>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Player</label>
+                            <select name="newPersonNo" id="changeNewPersonSelect" class="form-select" required></select>
+                            <div class="form-text">Keep the current player to adjust role/minutes, or pick another squad player to replace them.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Role</label>
+                            <select name="isStarter" id="changeIsStarter" class="form-select" required>
+                                <option value="true">Starter (XI)</option>
+                                <option value="false">Substitute (Sub)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Minutes Played</label>
+                            <input type="number" name="minutesPlayed" id="changeMinutesPlayed" class="form-control tabular" min="0" max="130" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const homeTeamNo = @Model.Match.HomeTeamNo;
+        const homeBench = [
+            @foreach (var p in Model.HomeAvailablePlayers)
+            {
+                <text>{ id: @p.PersonNo, label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize($"#{p.ShirtNumber} {p.PlayerName} ({p.PositionName})")) },</text>
+            }
+        ];
+        const awayBench = [
+            @foreach (var p in Model.AwayAvailablePlayers)
+            {
+                <text>{ id: @p.PersonNo, label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize($"#{p.ShirtNumber} {p.PlayerName} ({p.PositionName})")) },</text>
+            }
+        ];
+
+        const modalEl = document.getElementById('changeLineupPlayerModal');
+        if (!modalEl) return;
+
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+
+            const personNo = btn.getAttribute('data-person-no');
+            const playerLabel = btn.getAttribute('data-player-label');
+            const teamNo = parseInt(btn.getAttribute('data-team-no'), 10);
+            const teamName = btn.getAttribute('data-team-name');
+            const isStarter = btn.getAttribute('data-is-starter');
+            const minutes = btn.getAttribute('data-minutes');
+
+            document.getElementById('changeOldPersonNo').value = personNo;
+            document.getElementById('changeTeamName').textContent = teamName;
+            document.getElementById('changeIsStarter').value = isStarter === 'true' ? 'true' : 'false';
+            document.getElementById('changeMinutesPlayed').value = minutes;
+
+            const sel = document.getElementById('changeNewPersonSelect');
+            sel.innerHTML = '';
+
+            const currentOpt = document.createElement('option');
+            currentOpt.value = personNo;
+            currentOpt.textContent = playerLabel + ' (Current)';
+            sel.appendChild(currentOpt);
+
+            const bench = teamNo === homeTeamNo ? homeBench : awayBench;
+            bench.forEach(function (item) {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.label;
+                sel.appendChild(opt);
+            });
+        });
+    })();
+</script>
+}

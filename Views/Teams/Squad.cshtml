@@ -4,24 +4,26 @@
     ViewData["Title"] = $"{Model.TeamName} Squad";
 }
 
-<div class="breadcrumb-mini">
-    <a asp-action="Index">Teams</a>
+<div class="fan-breadcrumb">
+    <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo">Teams</a>
     <span>/</span>
     <a asp-action="Details" asp-route-id="@Model.TeamNo">@Model.TeamName</a>
     <span>/</span>
     <span>Squad</span>
 </div>
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">@Model.TeamName Squad</h1>
-        <p class="page-subtitle">@Model.CountryName &middot; @Model.StadiumName</p>
+        <span class="fan-kicker">@Model.CountryName &middot; @Model.StadiumName</span>
+        <h1 class="fan-page-title">@Model.TeamName Squad</h1>
+        <p class="fan-page-sub">@Model.Players.Count registered players for the selected season.</p>
     </div>
 
     @if (Model.Seasons.Count > 0)
     {
-        <form method="get" asp-action="Squad" asp-route-id="@Model.TeamNo" class="d-flex align-items-center gap-2">
-            <select name="seasonNo" class="form-select form-select-sm" style="width: 190px;" onchange="this.form.submit()" aria-label="Select season">
+        <form method="get" asp-action="Squad" asp-route-id="@Model.TeamNo" class="fan-field">
+            <label class="fan-label">Season</label>
+            <select name="seasonNo" class="fan-select form-select" style="min-width: 210px;" onchange="this.form.submit()" aria-label="Select season">
                 @foreach (var season in Model.Seasons)
                 {
                     <option value="@season.SeasonNo" selected="@(Model.SelectedSeasonNo == season.SeasonNo)">
@@ -33,49 +35,40 @@
     }
 </div>
 
-<div class="surface">
-    @if (Model.Players.Count > 0)
-    {
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th style="width:64px">No.</th>
-                        <th>Player</th>
-                        <th>Position</th>
-                        <th>Nationality</th>
-                        <th class="text-end">Height</th>
-                        <th class="text-end">DOB</th>
-                        <th class="text-end">Goals</th>
-                        <th class="text-end">Assists</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var player in Model.Players)
-                    {
-                        <tr>
-                            <td class="tabular fw-bold text-muted">#@player.ShirtNumber</td>
-                            <td>
-                                <a asp-controller="Players" asp-action="Details" asp-route-id="@player.PersonNo" class="fw-semibold text-decoration-none text-dark">
-                                    @player.FirstName @player.LastName
-                                </a>
-                            </td>
-                            <td><span class="status-pill pill-neutral">@player.PositionName</span></td>
-                            <td class="text-muted">@player.Nationality</td>
-                            <td class="text-end tabular text-muted">@(player.HeightCm.HasValue ? $"{player.HeightCm} cm" : "—")</td>
-                            <td class="text-end tabular text-muted">@(player.DateOfBirth.HasValue ? player.DateOfBirth.Value.ToString("dd MMM yyyy") : "—")</td>
-                            <td class="text-end tabular fw-semibold">@player.SeasonGoals</td>
-                            <td class="text-end tabular">@player.SeasonAssists</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <div class="empty-state">
-            No players registered for this season squad.
-        </div>
-    }
-</div>
+@if (Model.Players.Count > 0)
+{
+    <div class="fan-poster-grid-3">
+        @foreach (var player in Model.Players)
+        {
+            <a asp-controller="Players" asp-action="Details" asp-route-id="@player.PersonNo" class="fan-entity-card" style="color: inherit;">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="fan-shirt-num">@player.ShirtNumber</span>
+                    <span class="fan-tag">@player.PositionName</span>
+                </div>
+
+                <div>
+                    <h2 class="fan-entity-title">@player.FirstName @player.LastName</h2>
+                    <div class="fan-entity-meta">
+                        @player.Nationality
+                        @(player.HeightCm.HasValue ? $" · {player.HeightCm} cm" : "")
+                    </div>
+                </div>
+
+                <div class="fan-stat-strip">
+                    <div>
+                        <div class="fan-stat-mini-val">@player.SeasonGoals</div>
+                        <div class="fan-stat-mini-lbl">Goals</div>
+                    </div>
+                    <div>
+                        <div class="fan-stat-mini-val">@player.SeasonAssists</div>
+                        <div class="fan-stat-mini-lbl">Assists</div>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="fan-empty">No squad players registered for this season yet.</div>
+}

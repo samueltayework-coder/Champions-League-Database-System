@@ -1,0 +1,119 @@
+@using ChampionsLeague.Controllers
+@{
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    bool isAdminAuth = Context.Session.GetString(AdminAuthorizeAttribute.SessionKey) == "true";
+    bool showSidebar = isAdminAuth && !act.Equals("Login", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Champions League Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-shell">
+    <partial name="_IconSprite" />
+
+    @if (showSidebar)
+    {
+        <aside class="admin-sidebar" aria-label="Admin navigation">
+            <a class="admin-brand" asp-controller="Admin" asp-action="Index">
+                <span class="admin-brand-mark">
+                    <svg class="icon"><use href="#icon-crest" /></svg>
+                </span>
+                <span class="admin-brand-text">
+                    <span class="admin-brand-name">Champions League</span>
+                    <span class="admin-brand-sub">Admin Console</span>
+                </span>
+            </a>
+
+            <nav aria-label="Primary">
+                <ul class="admin-nav">
+                    <li>
+                        <a class="admin-nav-link @(act == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index">
+                            <svg class="icon"><use href="#icon-trophy" /></svg>
+                            <span>Overview</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(act == "Teams" || act == "TeamSquad" ? "active" : "")" asp-controller="Admin" asp-action="Teams">
+                            <svg class="icon"><use href="#icon-shield" /></svg>
+                            <span>Teams</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(act == "Seasons" ? "active" : "")" asp-controller="Admin" asp-action="Seasons">
+                            <svg class="icon"><use href="#icon-flag" /></svg>
+                            <span>Seasons</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(act == "People" ? "active" : "")" asp-controller="Admin" asp-action="People">
+                            <svg class="icon"><use href="#icon-users" /></svg>
+                            <span>Squads &amp; Staff</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(act == "Matches" || act == "MatchManage" ? "active" : "")" asp-controller="Admin" asp-action="Matches">
+                            <svg class="icon"><use href="#icon-calendar" /></svg>
+                            <span>Matches</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(act == "Tickets" ? "active" : "")" asp-controller="Admin" asp-action="Tickets">
+                            <svg class="icon"><use href="#icon-ticket" /></svg>
+                            <span>Tickets</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="admin-sidebar-footer">
+                <form method="post" asp-controller="Admin" asp-action="Logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="admin-signout-btn">Sign out</button>
+                </form>
+            </div>
+        </aside>
+    }
+
+    <div class="admin-main @(showSidebar ? "" : "admin-main-auth")">
+        <div class="admin-content">
+            @if (TempData["Success"] is string successMsg)
+            {
+                <div class="feedback-banner alert alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        <svg class="icon"><use href="#icon-check" /></svg>
+                        <span>@successMsg</span>
+                    </div>
+                    <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string errorMsg)
+            {
+                <div class="feedback-banner feedback-error alert alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        <svg class="icon"><use href="#icon-alert" /></svg>
+                        <span>@errorMsg</span>
+                    </div>
+                    <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <main role="main">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

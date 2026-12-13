@@ -47,7 +47,6 @@
 
 @if (Model.SelectedSeasonNo.HasValue)
 {
-    <!-- Assign Player Directly to This Team's Squad -->
     <div class="filter-bar mb-4">
         <form method="post" asp-controller="Admin" asp-action="AddPlayerToTeamSquad" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
@@ -140,7 +139,6 @@ else
 
 @if (Model.SelectedSeasonNo.HasValue)
 {
-    <!-- Create & Add Brand-New Player Directly to This Team's Squad -->
     <div class="modal fade" id="createSquadPlayerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">

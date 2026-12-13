@@ -24,9 +24,20 @@
     </div>
 </div>
 
-<div class="surface">
+<div class="surface" id="adminMatchesSurface">
     @if (Model.Matches.Count > 0)
     {
+        <div class="surface-header">
+            <input type="search"
+                   class="form-control form-control-sm"
+                   style="max-width: 340px;"
+                   placeholder="Search match, team, stage, or stadium..."
+                   data-filter-target="#adminMatchesSurface"
+                   data-filter-item="tbody tr"
+                   data-filter-count="#matchesSearchCount"
+                   aria-label="Search matches" />
+            <span class="small text-muted tabular" id="matchesSearchCount">@Model.Matches.Count shown</span>
+        </div>
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
@@ -87,7 +98,6 @@
     }
 </div>
 
-<!-- Schedule Match Modal -->
 <div class="modal fade" id="scheduleMatchModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -111,6 +121,9 @@
                                 @foreach (var st in Model.Stages) { <option value="@st.Id">@st.Name</option> }
                             </select>
                         </div>
+                        @{
+                            var firstHomeTeam = Model.Teams.FirstOrDefault();
+                        }
                         <div class="col-md-6">
                             <label class="form-label">Home Team</label>
                             <select name="homeTeamNo" id="homeTeamSelect" class="form-select" required>
@@ -124,10 +137,14 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Stadium</label>
+                            <label class="form-label">Stadium (Home Team's Stadium)</label>
                             <select name="stadiumNo" id="matchStadiumSelect" class="form-select" required>
-                                @foreach (var std in Model.Stadiums) { <option value="@std.StadiumNo">@std.StadiumName</option> }
+                                @foreach (var std in Model.Stadiums)
+                                {
+                                    <option value="@std.StadiumNo" selected="@(firstHomeTeam != null && std.StadiumNo == firstHomeTeam.StadiumNo)">@std.StadiumName</option>
+                                }
                             </select>
+                            <div class="form-text">Automatically matches the selected home team's stadium.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Kickoff Date &amp; Time</label>

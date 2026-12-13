@@ -4,55 +4,58 @@
     ViewData["Title"] = "Seasons";
 }
 
-<div class="page-header">
+<div class="fan-page-header">
     <div>
-        <h1 class="page-title">Seasons</h1>
-        <p class="page-subtitle">Competition editions, standings, and participating clubs</p>
+        <span class="fan-kicker">Competition Archive</span>
+        <h1 class="fan-page-title">Seasons</h1>
+        <p class="fan-page-sub">Editions, league tables, and participating clubs.</p>
     </div>
 </div>
 
-<div class="surface">
+<section class="fan-section">
     @if (Model.Count > 0)
     {
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Season</th>
-                        <th>Status</th>
-                        <th class="text-end">Teams</th>
-                        <th class="text-end">Matches</th>
-                        <th class="text-end">Played</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var season in Model)
-                    {
+        <div class="fan-card">
+            <div class="fan-table-wrap">
+                <table class="fan-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <a asp-action="Details" asp-route-id="@season.SeasonNo" class="fw-bold text-decoration-none text-dark tabular">@season.SeasonName</a>
-                            </td>
-                            <td>
-                                <span class="status-pill @(season.IsFinalized ? "pill-success" : "pill-warning")">
-                                    @(season.IsFinalized ? "Finalized" : "In Progress")
-                                </span>
-                            </td>
-                            <td class="text-end tabular">@season.TeamCount / 36</td>
-                            <td class="text-end tabular">@season.MatchCount</td>
-                            <td class="text-end tabular">@season.PlayedMatchCount</td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@season.SeasonNo" class="btn btn-sm btn-primary">Standings &amp; Details</a>
-                                <a asp-controller="Matches" asp-action="Index" asp-route-seasonNo="@season.SeasonNo" class="btn btn-sm btn-outline-secondary ms-1">Matches</a>
-                            </td>
+                            <th>Season</th>
+                            <th>Status</th>
+                            <th class="text-end">Clubs</th>
+                            <th class="text-end">Matches</th>
+                            <th class="text-end">Played</th>
+                            <th class="text-end">Actions</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var season in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@season.SeasonNo" class="fw-bold tabular" style="color: var(--ink);">@season.SeasonName</a>
+                                </td>
+                                <td>
+                                    <span class="fan-tag @(season.IsFinalized ? "fan-tag-win" : "")">
+                                        @(season.IsFinalized ? "Finalized" : "In Progress")
+                                    </span>
+                                </td>
+                                <td class="text-end tabular">@season.TeamCount / 36</td>
+                                <td class="text-end tabular">@season.MatchCount</td>
+                                <td class="text-end tabular">@season.PlayedMatchCount</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@season.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Standings</a>
+                                    <a asp-controller="Matches" asp-action="Index" asp-route-seasonNo="@season.SeasonNo" class="fan-btn fan-btn-secondary fan-btn-sm ms-1">Matches</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
     else
     {
-        <div class="empty-state">No seasons registered.</div>
+        <div class="fan-empty">No seasons registered yet.</div>
     }
-</div>
+</section>
