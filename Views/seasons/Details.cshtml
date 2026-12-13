@@ -1,37 +1,39 @@
 @model ChampionsLeague.Models.SeasonDetailsViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = $"Season {Model.SeasonName}";
+    ViewData["Title"] = $"Sezon {Model.SeasonName}";
+    var tr = new CultureInfo("tr-TR");
 }
 
-<nav class="fan-breadcrumb" aria-label="Breadcrumb">
-    <a asp-action="Index">Seasons</a>
+<nav class="fan-breadcrumb" aria-label="Gezinme yolu">
+    <a asp-action="Index">Sezonlar</a>
     <span>/</span>
     <span>@Model.SeasonName</span>
 </nav>
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Season Archive</span>
+        <span class="fan-kicker">Sezon Arşivi</span>
         <div class="d-flex flex-wrap align-items-center gap-3">
             <h1 class="fan-page-title tabular">@Model.SeasonName</h1>
             <span class="fan-tag @(Model.IsFinalized ? "fan-tag-win" : "")">
-                @(Model.IsFinalized ? "Finalized" : "In Progress")
+                @(Model.IsFinalized ? "Kesinleşti" : "Devam Ediyor")
             </span>
         </div>
-        <p class="fan-page-sub tabular">@Model.Teams.Count / 36 clubs &middot; @Model.Matches.Count matches</p>
+        <p class="fan-page-sub tabular">@Model.Teams.Count / 36 kulüp &middot; @Model.Matches.Count maç</p>
     </div>
     <div class="d-flex gap-2">
-        <a asp-controller="Stats" asp-action="Index" asp-route-seasonNo="@Model.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Season stats</a>
-        <a asp-action="Index" class="fan-btn fan-btn-secondary fan-btn-sm">All seasons</a>
+        <a asp-controller="Stats" asp-action="Index" asp-route-seasonNo="@Model.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Sezon istatistikleri</a>
+        <a asp-action="Index" class="fan-btn fan-btn-secondary fan-btn-sm">Tüm sezonlar</a>
     </div>
 </div>
 
 <ul class="nav nav-tabs fan-pill-tabs mb-4" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStandings">Table</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMatches">Matches (@Model.Matches.Count)</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTeams">Clubs (@Model.Teams.Count)</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabQuotas">Nations (@Model.CountryQuotas.Count)</button></li>
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStandings">Tablo</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMatches">Maçlar (@Model.Matches.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTeams">Kulüpler (@Model.Teams.Count)</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabQuotas">Ülkeler (@Model.CountryQuotas.Count)</button></li>
 </ul>
 
 <div class="tab-content">
@@ -44,16 +46,16 @@
                         <thead>
                             <tr>
                                 <th style="width: 48px;">#</th>
-                                <th>Club</th>
-                                <th>Country</th>
+                                <th>Kulüp</th>
+                                <th>Ülke</th>
+                                <th class="text-end">O</th>
+                                <th class="text-end">G</th>
+                                <th class="text-end">B</th>
+                                <th class="text-end">M</th>
+                                <th class="text-end">AG</th>
+                                <th class="text-end">YG</th>
+                                <th class="text-end">AV</th>
                                 <th class="text-end">P</th>
-                                <th class="text-end">W</th>
-                                <th class="text-end">D</th>
-                                <th class="text-end">L</th>
-                                <th class="text-end">GF</th>
-                                <th class="text-end">GA</th>
-                                <th class="text-end">GD</th>
-                                <th class="text-end">Pts</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -82,7 +84,7 @@
         }
         else
         {
-            <div class="fan-empty">No standings yet for this season.</div>
+            <div class="fan-empty">Bu sezon için henüz puan durumu oluşmadı.</div>
         }
     </div>
 
@@ -95,7 +97,7 @@
                     <article class="fan-match-card">
                         <div class="fan-match-top">
                             <span>@m.StageName</span>
-                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy", tr)</span>
                         </div>
                         <div class="fan-match-body">
                             <div class="fan-match-team fan-match-team-home">@m.HomeTeamName</div>
@@ -103,7 +105,7 @@
                                 @if (m.IsPlayed)
                                 {
                                     <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
-                                    <span class="fan-ft-badge">FT</span>
+                                    <span class="fan-ft-badge">MS</span>
                                 }
                                 else
                                 {
@@ -114,7 +116,7 @@
                         </div>
                         <div class="fan-match-foot">
                             <span>@m.StadiumName</span>
-                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-secondary fan-btn-sm">Match centre</a>
+                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-secondary fan-btn-sm">Maç merkezi</a>
                         </div>
                     </article>
                 }
@@ -122,7 +124,7 @@
         }
         else
         {
-            <div class="fan-empty">No matches yet this season.</div>
+            <div class="fan-empty">Bu sezonda henüz maç bulunmuyor.</div>
         }
     </div>
 
@@ -140,8 +142,8 @@
                             <div class="fan-entity-meta">@team.CountryName &middot; @team.StadiumName</div>
                         </div>
                         <div class="d-flex gap-2">
-                            <a asp-controller="Teams" asp-action="Details" asp-route-id="@team.TeamNo" class="fan-btn fan-btn-secondary fan-btn-sm">Club</a>
-                            <a asp-controller="Teams" asp-action="Squad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@Model.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Squad</a>
+                            <a asp-controller="Teams" asp-action="Details" asp-route-id="@team.TeamNo" class="fan-btn fan-btn-secondary fan-btn-sm">Kulüp</a>
+                            <a asp-controller="Teams" asp-action="Squad" asp-route-id="@team.TeamNo" asp-route-seasonNo="@Model.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Kadro</a>
                         </div>
                     </article>
                 }
@@ -149,7 +151,7 @@
         }
         else
         {
-            <div class="fan-empty">No clubs registered for this season yet.</div>
+            <div class="fan-empty">Bu sezona henüz kayıtlı kulüp yok.</div>
         }
     </div>
 
@@ -161,8 +163,8 @@
                     <table class="fan-table">
                         <thead>
                             <tr>
-                                <th>UEFA Nation</th>
-                                <th class="text-end">Clubs</th>
+                                <th>UEFA Ülkesi</th>
+                                <th class="text-end">Kulüp Sayısı</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -180,7 +182,7 @@
         }
         else
         {
-            <div class="fan-empty">No participating nations recorded yet.</div>
+            <div class="fan-empty">Katılan ülke kaydı henüz bulunmuyor.</div>
         }
     </div>
 </div>

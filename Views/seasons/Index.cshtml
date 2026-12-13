@@ -1,14 +1,14 @@
 @model List<ChampionsLeague.Models.SeasonViewModel>
 
 @{
-    ViewData["Title"] = "Seasons";
+    ViewData["Title"] = "Sezonlar";
 }
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Competition Archive</span>
-        <h1 class="fan-page-title">Seasons</h1>
-        <p class="fan-page-sub">Editions, league tables, and participating clubs.</p>
+        <span class="fan-kicker">Turnuva Arşivi</span>
+        <h1 class="fan-page-title">Sezonlar</h1>
+        <p class="fan-page-sub">Turnuva sezonları, puan durumları ve katılan kulüpler.</p>
     </div>
 </div>
 
@@ -20,12 +20,12 @@
                 <table class="fan-table">
                     <thead>
                         <tr>
-                            <th>Season</th>
-                            <th>Status</th>
-                            <th class="text-end">Clubs</th>
-                            <th class="text-end">Matches</th>
-                            <th class="text-end">Played</th>
-                            <th class="text-end">Actions</th>
+                            <th>Sezon</th>
+                            <th>Durum</th>
+                            <th class="text-end">Kulüp</th>
+                            <th class="text-end">Maç</th>
+                            <th class="text-end">Oynanan</th>
+                            <th class="text-end">İşlemler</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -37,15 +37,15 @@
                                 </td>
                                 <td>
                                     <span class="fan-tag @(season.IsFinalized ? "fan-tag-win" : "")">
-                                        @(season.IsFinalized ? "Finalized" : "In Progress")
+                                        @(season.IsFinalized ? "Kesinleşti" : "Devam Ediyor")
                                     </span>
                                 </td>
                                 <td class="text-end tabular">@season.TeamCount / 36</td>
                                 <td class="text-end tabular">@season.MatchCount</td>
                                 <td class="text-end tabular">@season.PlayedMatchCount</td>
                                 <td class="text-end text-nowrap">
-                                    <a asp-action="Details" asp-route-id="@season.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Standings</a>
-                                    <a asp-controller="Matches" asp-action="Index" asp-route-seasonNo="@season.SeasonNo" class="fan-btn fan-btn-secondary fan-btn-sm ms-1">Matches</a>
+                                    <a asp-action="Details" asp-route-id="@season.SeasonNo" class="fan-btn fan-btn-primary fan-btn-sm">Tablo</a>
+                                    <a asp-controller="Matches" asp-action="Index" asp-route-seasonNo="@season.SeasonNo" class="fan-btn fan-btn-secondary fan-btn-sm ms-1">Maçlar</a>
                                 </td>
                             </tr>
                         }
@@ -56,6 +56,6 @@
     }
     else
     {
-        <div class="fan-empty">No seasons registered yet.</div>
+        <div class="fan-empty">Henüz kayıtlı sezon bulunmuyor.</div>
     }
 </section>

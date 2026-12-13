@@ -1,31 +1,31 @@
 @model ChampionsLeague.Models.AdminTeamSquadViewModel
 
 @{
-    ViewData["Title"] = $"Admin — {Model.TeamName} Squad";
+    ViewData["Title"] = $"Yönetim — {Model.TeamName} Kadrosu";
 }
 
 <div class="breadcrumb-mini">
-    <a asp-controller="Admin" asp-action="Teams">Teams</a>
+    <a asp-controller="Admin" asp-action="Teams">Takımlar</a>
     <span>/</span>
     <span>@Model.TeamName</span>
     <span>/</span>
-    <span>Squad</span>
+    <span>Kadro</span>
 </div>
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">@Model.TeamName — Squad</h1>
+        <h1 class="page-title">@Model.TeamName — Kadro</h1>
         <p class="page-subtitle">@Model.CountryName &middot; @Model.StadiumName</p>
     </div>
     <div class="d-flex align-items-center gap-2">
         @if (Model.Seasons.Count > 0)
         {
             <form method="get" asp-controller="Admin" asp-action="TeamSquad" asp-route-id="@Model.TeamNo" class="d-flex align-items-center gap-2">
-                <select name="seasonNo" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()" aria-label="Select season">
+                <select name="seasonNo" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()" aria-label="Sezon seçin">
                     @foreach (var s in Model.Seasons)
                     {
                         <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">
-                            @s.SeasonName @(s.IsFinalized ? "(Finalized)" : "")
+                            @s.SeasonName @(s.IsFinalized ? "(Kesinleşti)" : "")
                         </option>
                     }
                 </select>
@@ -33,13 +33,13 @@
         }
         <a asp-controller="Admin" asp-action="Teams" class="btn btn-outline-secondary btn-sm">
             <svg class="icon icon-sm"><use href="#icon-arrow-left" /></svg>
-            Back to Teams
+            Takımlara Dön
         </a>
         @if (Model.SelectedSeasonNo.HasValue)
         {
             <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createSquadPlayerModal">
                 <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
-                New Player
+                Yeni Oyuncu
             </button>
         }
     </div>
@@ -53,9 +53,9 @@
             <input type="hidden" name="teamNo" value="@Model.TeamNo" />
             <input type="hidden" name="seasonNo" value="@Model.SelectedSeasonNo.Value" />
             <div class="col-md-6">
-                <label class="form-label">Add Available Player to Squad</label>
+                <label class="form-label">Kadroya Boştaki Oyuncuyu Ekle</label>
                 <select name="personNo" class="form-select" required>
-                    <option value="">Select unassigned player...</option>
+                    <option value="">Kadrosuz oyuncu seçin...</option>
                     @foreach (var p in Model.AvailablePlayers)
                     {
                         <option value="@p.PersonNo">@p.FirstName @p.LastName (@p.PositionName)</option>
@@ -63,13 +63,13 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Shirt # (1–99)</label>
+                <label class="form-label">Forma No (1–99)</label>
                 <input type="number" name="shirtNumber" class="form-control tabular" value="10" min="1" max="99" required />
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-primary w-100">
                     <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
-                    Add to Squad
+                    Kadroya Ekle
                 </button>
             </div>
         </form>
@@ -77,8 +77,8 @@
 
     <div class="surface">
         <div class="surface-header">
-            <h2 class="surface-title">Registered Squad</h2>
-            <span class="status-pill pill-neutral tabular">@Model.Players.Count players</span>
+            <h2 class="surface-title">Kayıtlı Kadro</h2>
+            <span class="status-pill pill-neutral tabular">@Model.Players.Count oyuncu</span>
         </div>
         @if (Model.Players.Count > 0)
         {
@@ -86,12 +86,12 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th style="width:64px">No.</th>
-                            <th>Player</th>
-                            <th>Position</th>
-                            <th>Nationality</th>
-                            <th class="text-end">Height</th>
-                            <th class="text-end">Action</th>
+                            <th style="width:64px">No</th>
+                            <th>Oyuncu</th>
+                            <th>Mevki</th>
+                            <th>Uyruk</th>
+                            <th class="text-end">Boy</th>
+                            <th class="text-end">İşlem</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -104,12 +104,12 @@
                                 <td class="text-muted">@player.Nationality</td>
                                 <td class="text-end tabular text-muted">@(player.HeightCm.HasValue ? $"{player.HeightCm} cm" : "—")</td>
                                 <td class="text-end">
-                                    <form method="post" asp-controller="Admin" asp-action="RemovePlayerFromTeamSquad" class="d-inline" onsubmit="return confirm('Remove @player.FirstName @player.LastName from this squad?');">
+                                    <form method="post" asp-controller="Admin" asp-action="RemovePlayerFromTeamSquad" class="d-inline" onsubmit="return confirm('@player.FirstName @player.LastName bu kadrodan çıkarılsın mı?');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="teamNo" value="@Model.TeamNo" />
                                         <input type="hidden" name="seasonNo" value="@Model.SelectedSeasonNo.Value" />
                                         <input type="hidden" name="personNo" value="@player.PersonNo" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove from squad">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Kadrodan çıkar">
                                             <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                         </button>
                                     </form>
@@ -123,7 +123,7 @@
         else
         {
             <div class="empty-state">
-                No players registered for @Model.TeamName in this season yet. Add an available player above or create a new player in <a asp-controller="Admin" asp-action="People">Squads &amp; Staff</a>.
+                @Model.TeamName için bu sezonda henüz kayıtlı oyuncu yok. Yukarıdan mevcut bir oyuncu ekleyebilir veya <a asp-controller="Admin" asp-action="People">Kadro ve Ekip</a> sayfasından yeni oyuncu oluşturabilirsiniz.
             </div>
         }
     </div>
@@ -132,7 +132,7 @@ else
 {
     <div class="surface">
         <div class="empty-state">
-            @Model.TeamName is not registered in any season yet. Register this team in <a asp-controller="Admin" asp-action="Seasons">Seasons</a> first.
+            @Model.TeamName henüz hiçbir sezona kayıtlı değil. Önce <a asp-controller="Admin" asp-action="Seasons">Sezonlar</a> sayfasından takımı bir sezona kaydedin.
         </div>
     </div>
 }
@@ -147,34 +147,34 @@ else
                     <input type="hidden" name="teamNo" value="@Model.TeamNo" />
                     <input type="hidden" name="seasonNo" value="@Model.SelectedSeasonNo.Value" />
                     <div class="modal-header">
-                        <h5 class="modal-title fw-semibold">Add New Player to @Model.TeamName</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title fw-semibold">@Model.TeamName Kadrosuna Yeni Oyuncu Ekle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label">First Name</label><input type="text" name="firstName" class="form-control" required /></div>
-                            <div class="col-md-6"><label class="form-label">Last Name</label><input type="text" name="lastName" class="form-control" required /></div>
+                            <div class="col-md-6"><label class="form-label">Ad</label><input type="text" name="firstName" class="form-control" required /></div>
+                            <div class="col-md-6"><label class="form-label">Soyad</label><input type="text" name="lastName" class="form-control" required /></div>
                             <div class="col-md-6">
-                                <label class="form-label">Nationality</label>
+                                <label class="form-label">Uyruk</label>
                                 <select name="nationalityNo" class="form-select" required>
-                                    <option value="">Select country</option>
+                                    <option value="">Ülke seçin</option>
                                     @foreach (var c in Model.Countries) { <option value="@c.Id">@c.Name</option> }
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Position</label>
+                                <label class="form-label">Mevki</label>
                                 <select name="positionNo" class="form-select" required>
                                     @foreach (var pos in Model.Positions) { <option value="@pos.Id">@pos.Name</option> }
                                 </select>
                             </div>
-                            <div class="col-md-4"><label class="form-label">Shirt # (1–99)</label><input type="number" name="shirtNumber" class="form-control tabular" value="28" min="1" max="99" required /></div>
-                            <div class="col-md-4"><label class="form-label">Height (cm)</label><input type="number" name="heightCm" class="form-control tabular" value="182" min="0" max="300" required /></div>
-                            <div class="col-md-4"><label class="form-label">DOB</label><input type="date" name="dateOfBirth" class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Forma No (1–99)</label><input type="number" name="shirtNumber" class="form-control tabular" value="28" min="1" max="99" required /></div>
+                            <div class="col-md-4"><label class="form-label">Boy (cm)</label><input type="number" name="heightCm" class="form-control tabular" value="182" min="0" max="300" required /></div>
+                            <div class="col-md-4"><label class="form-label">Doğum Tarihi</label><input type="date" name="dateOfBirth" class="form-control" /></div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Create &amp; Add</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-primary">Oluştur ve Ekle</button>
                     </div>
                 </form>
             </div>

@@ -1,13 +1,13 @@
 @model ChampionsLeague.Models.AdminSeasonsViewModel
 
 @{
-    ViewData["Title"] = "Admin — Seasons & Quotas";
+    ViewData["Title"] = "Yönetim — Sezonlar ve Kontenjanlar";
 }
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Seasons &amp; Quotas</h1>
-        <p class="page-subtitle">Season registrations (max 36 clubs), country quotas, and finalization</p>
+        <h1 class="page-title">Sezonlar ve Kontenjanlar</h1>
+        <p class="page-subtitle">Sezon kayıtları (en fazla 36 kulüp), ülke kontenjanları ve sezon kilitleme</p>
     </div>
     <div class="d-flex gap-2">
         @if (Model.Stages.Count < 4)
@@ -15,12 +15,12 @@
             <form method="post" asp-action="SeedStages">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="seasonNo" value="@Model.SelectedSeasonNo" />
-                <button type="submit" class="btn btn-outline-secondary btn-sm">Ensure 4 Official Stages</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm">4 Resmi Aşamayı Oluştur</button>
             </form>
         }
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createSeasonModal">
             <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
-            New Season
+            Yeni Sezon
         </button>
     </div>
 </div>
@@ -29,7 +29,7 @@
 {
     <div class="filter-bar d-flex flex-wrap justify-content-between align-items-center gap-3">
         <form method="get" class="d-flex align-items-center gap-2">
-            <label class="form-label mb-0 text-nowrap">Season</label>
+            <label class="form-label mb-0 text-nowrap">Sezon</label>
             <select name="seasonNo" class="form-select form-select-sm" style="width: 220px;" onchange="this.form.submit()">
                 @foreach (var s in Model.Seasons)
                 {
@@ -39,14 +39,14 @@
                 }
             </select>
             <span class="status-pill @(Model.SelectedSeason.IsFinalized ? "pill-success" : "pill-warning")">
-                @(Model.SelectedSeason.IsFinalized ? "Finalized" : "In Progress")
+                @(Model.SelectedSeason.IsFinalized ? "Kesinleşti (Kilitli)" : "Devam Ediyor")
             </span>
         </form>
 
         <div class="d-flex align-items-center gap-2">
             @if (Model.Stages.Count > 0)
             {
-                <span class="small text-muted d-none d-md-inline">Stages: @string.Join(", ", Model.Stages.Select(x => x.Name))</span>
+                <span class="small text-muted d-none d-md-inline">Aşamalar: @string.Join(", ", Model.Stages.Select(x => x.Name))</span>
             }
             <form method="post" asp-action="ToggleFinalizeSeason">
                 @Html.AntiForgeryToken()
@@ -54,7 +54,7 @@
                 <input type="hidden" name="finalize" value="@(Model.SelectedSeason.IsFinalized ? "false" : "true")" />
                 <button type="submit" class="btn btn-sm @(Model.SelectedSeason.IsFinalized ? "btn-outline-secondary" : "btn-dark")">
                     <svg class="icon icon-sm"><use href="@(Model.SelectedSeason.IsFinalized ? "#icon-unlock" : "#icon-lock")" /></svg>
-                    @(Model.SelectedSeason.IsFinalized ? "Unlock Season" : "Finalize Season")
+                    @(Model.SelectedSeason.IsFinalized ? "Sezon Kilidini Aç" : "Sezonu Kesinleştir")
                 </button>
             </form>
         </div>
@@ -64,18 +64,18 @@
         <div class="col-lg-5">
             <div class="surface">
                 <div class="surface-header">
-                    <h2 class="surface-title">Country Quotas</h2>
-                    <span class="status-pill pill-neutral tabular">Sum @Model.TotalQuotaSum / 36</span>
+                    <h2 class="surface-title">Ülke Kontenjanları</h2>
+                    <span class="status-pill pill-neutral tabular">Toplam @Model.TotalQuotaSum / 36</span>
                 </div>
                 <div class="surface-body border-bottom py-2">
-                    <span class="small text-muted">Automatically calculated from participating clubs in @Model.SelectedSeason.SeasonName.</span>
+                    <span class="small text-muted">@Model.SelectedSeason.SeasonName sezonuna katılan kulüplerden otomatik hesaplanır.</span>
                 </div>
                 @if (Model.CountryQuotas.Count > 0)
                 {
                     <div class="table-responsive">
                         <table class="data-table">
                             <thead>
-                                <tr><th>Country</th><th class="text-end">Quota</th></tr>
+                                <tr><th>Ülke</th><th class="text-end">Kontenjan</th></tr>
                             </thead>
                             <tbody>
                                 @foreach (var q in Model.CountryQuotas)
@@ -91,7 +91,7 @@
                 }
                 else
                 {
-                    <div class="empty-state">Add clubs to this season to generate country quotas automatically.</div>
+                    <div class="empty-state">Ülke kontenjanlarının otomatik oluşması için bu sezona kulüp ekleyin.</div>
                 }
             </div>
         </div>
@@ -99,19 +99,19 @@
         <div class="col-lg-7">
             <div class="surface">
                 <div class="surface-header">
-                    <h2 class="surface-title">Registered Clubs</h2>
+                    <h2 class="surface-title">Kayıtlı Kulüpler</h2>
                     <div class="d-flex align-items-center gap-2">
                         <span class="status-pill pill-info tabular">@Model.RegisteredTeams.Count / 36</span>
                         <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#newClubInSeasonModal" disabled="@Model.SelectedSeason.IsFinalized">
                             <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
-                            Add New Team
+                            Yeni Takım Ekle
                         </button>
                     </div>
                 </div>
                 <div class="surface-body border-bottom">
                     @if (Model.SelectedSeason.IsFinalized)
                     {
-                        <div class="small text-muted">This season is finalized (locked). Click <strong>Unlock Season</strong> above to add or remove clubs.</div>
+                        <div class="small text-muted">Bu sezon kesinleşmiştir (kilitlidir). Kulüp eklemek veya çıkarmak için yukarıdaki <strong>Sezon Kilidini Aç</strong> düğmesine tıklayın.</div>
                     }
                     else
                     {
@@ -119,20 +119,20 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
                             <select name="teamNo" class="form-select form-select-sm" required>
-                                <option value="">Register existing club in @Model.SelectedSeason.SeasonName...</option>
+                                <option value="">@Model.SelectedSeason.SeasonName sezonuna mevcut kulüp ekle...</option>
                                 @foreach (var t in Model.AvailableTeams)
                                 {
                                     <option value="@t.TeamNo">@t.TeamName (@t.CountryName)</option>
                                 }
                             </select>
-                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">Add Club</button>
+                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">Kulüp Ekle</button>
                         </form>
                     }
                 </div>
                 <div class="table-responsive" style="max-height: 440px;">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Club</th><th>Country</th><th>Stadium</th><th class="text-end">Action</th></tr>
+                            <tr><th>Kulüp</th><th>Ülke</th><th>Stadyum</th><th class="text-end">İşlem</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var t in Model.RegisteredTeams)
@@ -142,11 +142,11 @@
                                     <td class="text-muted">@t.CountryName</td>
                                     <td class="text-muted small">@t.StadiumName</td>
                                     <td class="text-end">
-                                        <form method="post" asp-action="RemoveTeamFromSeason" class="d-inline" onsubmit="return confirm('Remove @t.TeamName from @Model.SelectedSeason.SeasonName?');">
+                                        <form method="post" asp-action="RemoveTeamFromSeason" class="d-inline" onsubmit="return confirm('@t.TeamName kulübü @Model.SelectedSeason.SeasonName sezonundan çıkarılsın mı?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
                                             <input type="hidden" name="teamNo" value="@t.TeamNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="@(Model.SelectedSeason.IsFinalized ? "Unlock season to remove clubs" : "Remove club")" disabled="@Model.SelectedSeason.IsFinalized">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="@(Model.SelectedSeason.IsFinalized ? "Kulüp çıkarmak için önce sezon kilidini açın" : "Kulübü çıkar")" disabled="@Model.SelectedSeason.IsFinalized">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>
@@ -167,18 +167,18 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="seasonNo" value="@Model.SelectedSeason.SeasonNo" />
                     <div class="modal-header">
-                        <h5 class="modal-title fw-semibold">Add New Team to @Model.SelectedSeason.SeasonName</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title fw-semibold">@Model.SelectedSeason.SeasonName Sezonuna Yeni Takım Ekle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label">Team Name</label>
-                            <input type="text" name="teamName" class="form-control" placeholder="e.g. Chelsea FC" required />
+                            <label class="form-label">Takım Adı</label>
+                            <input type="text" name="teamName" class="form-control" placeholder="örn. Chelsea FC" required />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Country</label>
+                            <label class="form-label">Ülke</label>
                             <select name="countryNo" class="form-select" required>
-                                <option value="">Select country</option>
+                                <option value="">Ülke seçin</option>
                                 @foreach (var c in Model.Countries)
                                 {
                                     <option value="@c.Id">@c.Name</option>
@@ -186,9 +186,9 @@
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Existing Stadium (Optional)</label>
+                            <label class="form-label">Mevcut Stadyum (İsteğe bağlı)</label>
                             <select name="existingStadiumNo" class="form-select" id="newClubStadiumSelect">
-                                <option value="">Create a new stadium below</option>
+                                <option value="">Aşağıda yeni stadyum oluştur</option>
                                 @foreach (var std in Model.Stadiums)
                                 {
                                     <option value="@std.StadiumNo">@std.StadiumName (@std.CountryName)</option>
@@ -196,22 +196,22 @@
                             </select>
                         </div>
                         <div id="newClubStadiumFields" class="p-3 rounded border bg-light">
-                            <div class="small fw-semibold text-uppercase text-muted mb-2">New Stadium Details</div>
+                            <div class="small fw-semibold text-uppercase text-muted mb-2">Yeni Stadyum Bilgileri</div>
                             <div class="row g-2">
                                 <div class="col-md-8">
-                                    <label class="form-label">Stadium Name</label>
-                                    <input type="text" name="newStadiumName" class="form-control" placeholder="e.g. Stamford Bridge" />
+                                    <label class="form-label">Stadyum Adı</label>
+                                    <input type="text" name="newStadiumName" class="form-control" placeholder="örn. Stamford Bridge" />
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">Capacity</label>
+                                    <label class="form-label">Kapasite</label>
                                     <input type="number" name="newStadiumCapacity" class="form-control tabular" value="40000" min="0" />
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Create &amp; Register</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-primary">Oluştur ve Kaydet</button>
                     </div>
                 </form>
             </div>
@@ -225,17 +225,17 @@
             <form method="post" asp-action="CreateSeason">
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
-                    <h5 class="modal-title fw-semibold">Create Season</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title fw-semibold">Yeni Sezon Oluştur</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label">Season Name</label>
+                    <label class="form-label">Sezon Adı</label>
                     <input type="text" name="seasonName" class="form-control tabular" placeholder="2027-2028" required />
-                    <div class="form-text">Consecutive years format (YYYY-YYYY), starting 1992.</div>
+                    <div class="form-text">1992'den itibaren ardışık yıl biçiminde (YYYY-YYYY) girin.</div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Oluştur</button>
                 </div>
             </form>
         </div>

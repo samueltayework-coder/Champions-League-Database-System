@@ -119,7 +119,7 @@ public class TicketsController : Controller
 
             if (played || dt <= DateTime.Now)
             {
-                TempData["Error"] = "Tickets cannot be purchased for past or completed matches.";
+                TempData["Error"] = "Geçmiş veya tamamlanmış maçlar için bilet satın alınamaz.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -165,6 +165,75 @@ public class TicketsController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Register()
+    {
+        var countries = new List<LookupOption>();
+
+        await using var connection = _database.GetConnection();
+        await connection.OpenAsync();
+
+        const string countrySql = """SELECT "Country_no", "Country_name" FROM "Country" ORDER BY "Country_name";""";
+        await using (var cmd = new NpgsqlCommand(countrySql, connection))
+        await using (var r = await cmd.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+                countries.Add(new LookupOption { Id = r.GetInt32(0), Name = r.GetString(1) });
+        }
+
+        return View(countries);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, string email)
+    {
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email))
+        {
+            TempData["Error"] = "Lütfen ad, soyad, uyruk ve e-posta adresinizi eksiksiz doldurun.";
+            return RedirectToAction(nameof(Register));
+        }
+
+        try
+        {
+            await using var connection = _database.GetConnection();
+            await connection.OpenAsync();
+            await using var tx = await connection.BeginTransactionAsync();
+
+            int personNo;
+            const string insertPerson = """
+                INSERT INTO "Person" ("first_name", "last_name", "date_of_birth", "person_type", "nationality_no")
+                VALUES (@fn, @ln, @dob, 'Fan', @nat)
+                RETURNING "person_no";
+                """;
+            await using (var cmd = new NpgsqlCommand(insertPerson, connection, tx))
+            {
+                cmd.Parameters.AddWithValue("fn", firstName.Trim());
+                cmd.Parameters.AddWithValue("ln", lastName.Trim());
+                cmd.Parameters.Add(new NpgsqlParameter("dob", NpgsqlTypes.NpgsqlDbType.Date) { Value = dateOfBirth.HasValue ? dateOfBirth.Value.Date : DBNull.Value });
+                cmd.Parameters.AddWithValue("nat", nationalityNo);
+                personNo = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+            }
+
+            const string insertFan = """INSERT INTO "Fan" ("person_no", "email") VALUES (@pno, @email);""";
+            await using (var cmd = new NpgsqlCommand(insertFan, connection, tx))
+            {
+                cmd.Parameters.AddWithValue("pno", personNo);
+                cmd.Parameters.AddWithValue("email", email.Trim());
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            await tx.CommitAsync();
+            TempData["Success"] = $"Şampiyonlar Gecesi'ne hoş geldiniz, {firstName.Trim()} {lastName.Trim()}! Taraftar hesabınız oluşturuldu.";
+            return RedirectToAction(nameof(Register));
+        }
+        catch (PostgresException ex)
+        {
+            TempData["Error"] = Database.FormatPostgresError(ex);
+            return RedirectToAction(nameof(Register));
+        }
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegisterFan(string firstName, string lastName, DateTime? dateOfBirth, int nationalityNo, string email)
@@ -199,7 +268,7 @@ public class TicketsController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Fan account created for {firstName} {lastName}.";
+            TempData["Success"] = $"{firstName} {lastName} için taraftar hesabı oluşturuldu.";
             return RedirectToAction(nameof(Index));
         }
         catch (PostgresException ex)
@@ -246,7 +315,7 @@ public class TicketsController : Controller
                 await using var r = await cmd.ExecuteReaderAsync();
                 if (!await r.ReadAsync())
                 {
-                    TempData["Error"] = "Match not found.";
+                    TempData["Error"] = "Maç bulunamadı.";
                     return RedirectToAction(nameof(Index));
                 }
                 int capacity = r.GetInt32(0);
@@ -258,26 +327,26 @@ public class TicketsController : Controller
 
                 if (isPlayed || dt <= DateTime.Now)
                 {
-                    TempData["Error"] = "Ticket sales are closed for past or completed matches.";
+                    TempData["Error"] = "Geçmiş veya tamamlanmış maçlar için bilet satışı kapalıdır.";
                     return RedirectToAction(nameof(Index));
                 }
 
                 if (sold >= capacity)
                 {
-                    TempData["Error"] = "This match is sold out.";
+                    TempData["Error"] = "Bu maçın tüm biletleri tükendi.";
                     return RedirectToAction(nameof(Buy), new { matchNo });
                 }
             }
 
             if (string.IsNullOrWhiteSpace(seatNumber))
             {
-                TempData["Error"] = "Please select a seat from the stadium map before confirming.";
+                TempData["Error"] = "Onaylamadan önce lütfen stadyum haritasından bir koltuk seçin.";
                 return RedirectToAction(nameof(Buy), new { matchNo });
             }
 
             if (string.IsNullOrWhiteSpace(fanEmail))
             {
-                TempData["Error"] = "Please enter your email address.";
+                TempData["Error"] = "Lütfen e-posta adresinizi girin.";
                 return RedirectToAction(nameof(Buy), new { matchNo });
             }
 
@@ -296,7 +365,7 @@ public class TicketsController : Controller
                 {
                     if (string.IsNullOrWhiteSpace(newFirstName) || string.IsNullOrWhiteSpace(newLastName) || !newNationalityNo.HasValue)
                     {
-                        TempData["Error"] = "Email not registered yet — please provide your first name, last name, and nationality.";
+                        TempData["Error"] = "Bu e-posta henüz kayıtlı değil — lütfen ad, soyad ve uyruk bilgilerinizi girin.";
                         return RedirectToAction(nameof(Buy), new { matchNo });
                     }
 
@@ -342,7 +411,7 @@ public class TicketsController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Booking confirmed (#{ticketNo}): {matchLabel} — Seat {seatNumber.Trim().ToUpperInvariant()} (€{officialPrice:N2}).";
+            TempData["Success"] = $"Biletiniz onaylandı (#{ticketNo}): {matchLabel} — Koltuk {seatNumber.Trim().ToUpperInvariant()} (€{officialPrice:N2}). Stadyumda görüşmek üzere!";
             return RedirectToAction(nameof(Index));
         }
         catch (PostgresException ex)

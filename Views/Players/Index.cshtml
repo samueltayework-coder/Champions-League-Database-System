@@ -1,34 +1,34 @@
 @model ChampionsLeague.Models.PlayersDirectoryViewModel
 
 @{
-    ViewData["Title"] = "Players";
+    ViewData["Title"] = "Oyuncular";
 }
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Player Directory</span>
-        <h1 class="fan-page-title">Players</h1>
-        <p class="fan-page-sub">@Model.Players.Count players across Europe's top clubs.</p>
+        <span class="fan-kicker">Oyuncu Rehberi</span>
+        <h1 class="fan-page-title">Oyuncular</h1>
+        <p class="fan-page-sub">Avrupa'nın önde gelen kulüplerinde forma giyen @Model.Players.Count futbolcu.</p>
     </div>
 </div>
 
 <form method="get" class="fan-filter-bar">
     <div class="fan-field flex-grow-1" style="min-width: 260px;">
-        <label class="fan-label">Search player</label>
-        <input type="text" name="search" value="@Model.Search" class="fan-input form-control" placeholder="Search a player, e.g. Modric" />
+        <label class="fan-label">Oyuncu ara</label>
+        <input type="text" name="search" value="@Model.Search" class="fan-input form-control" placeholder="Oyuncu ara, örn. Modric" />
     </div>
     <div class="fan-field" style="min-width: 200px;">
-        <label class="fan-label">Position</label>
+        <label class="fan-label">Mevki</label>
         <select name="positionNo" class="fan-select form-select">
-            <option value="">All positions</option>
+            <option value="">Tüm mevkiler</option>
             @foreach (var p in Model.Positions)
             {
                 <option value="@p.Id" selected="@(Model.PositionNo == p.Id)">@p.Name</option>
             }
         </select>
     </div>
-    <button type="submit" class="fan-btn fan-btn-primary">Search</button>
-    <a asp-action="Index" class="fan-btn fan-btn-secondary">Reset</a>
+    <button type="submit" class="fan-btn fan-btn-primary">Ara</button>
+    <a asp-action="Index" class="fan-btn fan-btn-secondary">Sıfırla</a>
 </form>
 
 @if (Model.Players.Count > 0)
@@ -46,22 +46,22 @@
                 <div>
                     <h2 class="fan-entity-title">@p.FirstName @p.LastName</h2>
                     <div class="fan-entity-meta">
-                        @(p.CurrentTeamName ?? "Free agent") &middot; @p.Nationality &middot; <span class="tabular">@p.HeightCm cm</span>
+                        @(p.CurrentTeamName ?? "Kulüpsüz") &middot; @p.Nationality &middot; <span class="tabular">@p.HeightCm cm</span>
                     </div>
                 </div>
 
                 <div class="fan-stat-strip">
                     <div>
                         <div class="fan-stat-mini-val">@p.MatchesPlayed</div>
-                        <div class="fan-stat-mini-lbl">Apps</div>
+                        <div class="fan-stat-mini-lbl">Maç</div>
                     </div>
                     <div>
                         <div class="fan-stat-mini-val">@p.TotalGoals</div>
-                        <div class="fan-stat-mini-lbl">Goals</div>
+                        <div class="fan-stat-mini-lbl">Gol</div>
                     </div>
                     <div>
                         <div class="fan-stat-mini-val">@p.TotalAssists</div>
-                        <div class="fan-stat-mini-lbl">Assists</div>
+                        <div class="fan-stat-mini-lbl">Asist</div>
                     </div>
                 </div>
             </a>
@@ -70,5 +70,5 @@
 }
 else
 {
-    <div class="fan-empty">No players match that search — try another name or position.</div>
+    <div class="fan-empty">Bu aramaya uygun oyuncu bulunamadı — farklı bir isim veya mevki deneyin.</div>
 }

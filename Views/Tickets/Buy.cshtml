@@ -1,38 +1,40 @@
 @model ChampionsLeague.Models.BuyTicketViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = $"Get Tickets — {Model.Match.HomeTeamName} vs {Model.Match.AwayTeamName}";
+    ViewData["Title"] = $"Bilet Al — {Model.Match.HomeTeamName} - {Model.Match.AwayTeamName}";
     ViewData["LockPortalSwitch"] = true;
+    var tr = new CultureInfo("tr-TR");
     var remaining = Math.Max(0, Model.Match.StadiumCapacity - Model.Match.TicketsSold);
     var takenSet = new HashSet<string>(Model.TakenSeats, StringComparer.OrdinalIgnoreCase);
 
     var sections = new List<(string Key, string Label, string Stand, List<string> Seats)>
     {
-        ("vip", "VIP Box", "Main Hospitality Tier", Enumerable.Range(1, 12).Select(n => $"VIP-{n:D2}").ToList()),
-        ("north", "North · A", "North Stand Lower", Enumerable.Range(101, 20).Select(n => $"A-{n}").ToList()),
-        ("south", "South · B", "South Stand Lower", Enumerable.Range(101, 20).Select(n => $"B-{n}").ToList()),
-        ("east", "East · C", "East Upper Tier", Enumerable.Range(201, 20).Select(n => $"C-{n}").ToList()),
-        ("west", "West · D", "West Upper Tier", Enumerable.Range(201, 20).Select(n => $"D-{n}").ToList())
+        ("vip", "VIP Loca", "Ana Protokol Tribünü", Enumerable.Range(1, 12).Select(n => $"VIP-{n:D2}").ToList()),
+        ("north", "Kuzey · A", "Kuzey Alt Tribün", Enumerable.Range(101, 20).Select(n => $"A-{n}").ToList()),
+        ("south", "Güney · B", "Güney Alt Tribün", Enumerable.Range(101, 20).Select(n => $"B-{n}").ToList()),
+        ("east", "Doğu · C", "Doğu Üst Tribün", Enumerable.Range(201, 20).Select(n => $"C-{n}").ToList()),
+        ("west", "Batı · D", "Batı Üst Tribün", Enumerable.Range(201, 20).Select(n => $"D-{n}").ToList())
     };
 }
 
-<nav class="fan-breadcrumb" aria-label="Breadcrumb">
-    <a asp-action="Index">Tickets</a>
+<nav class="fan-breadcrumb" aria-label="Gezinme yolu">
+    <a asp-action="Index">Biletler</a>
     <span>/</span>
-    <span>Checkout</span>
+    <span>Bilet Satın Al</span>
 </nav>
 
 <div class="fan-page-header">
     <div>
         <span class="fan-kicker">@Model.Match.SeasonName &middot; @Model.Match.StageName</span>
-        <h1 class="fan-page-title">@Model.Match.HomeTeamName vs @Model.Match.AwayTeamName</h1>
+        <h1 class="fan-page-title">@Model.Match.HomeTeamName - @Model.Match.AwayTeamName</h1>
         <p class="fan-page-sub">
             @Model.Match.StadiumName &middot;
-            <span class="tabular">@Model.Match.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span> &middot;
-            <span class="tabular">@remaining.ToString("N0") seats open</span>
+            <span class="tabular">@Model.Match.MatchDatetime.ToString("dd MMM yyyy, HH:mm", tr)</span> &middot;
+            <span class="tabular">@remaining.ToString("N0") boş koltuk</span>
         </p>
     </div>
-    <a asp-action="Index" class="fan-btn fan-btn-secondary fan-btn-sm">Back to tickets</a>
+    <a asp-action="Index" class="fan-btn fan-btn-secondary fan-btn-sm">Biletlere dön</a>
 </div>
 
 <div class="row g-4">
@@ -41,15 +43,15 @@
             <div class="fan-card-body">
                 <div class="d-flex justify-content-between align-items-baseline mb-3">
                     <div>
-                        <span class="fan-kicker">Step 1</span>
-                        <h2 class="fan-section-title mt-1">Choose your seat</h2>
+                        <span class="fan-kicker">1. Adım</span>
+                        <h2 class="fan-section-title mt-1">Koltuğunuzu seçin</h2>
                     </div>
-                    <span class="fan-tag tabular">@Model.TakenSeats.Count taken</span>
+                    <span class="fan-tag tabular">@Model.TakenSeats.Count dolu</span>
                 </div>
 
-                <div class="fan-pitch-bar">Pitch side</div>
+                <div class="fan-pitch-bar">Saha Tarafı</div>
 
-                <div class="fan-seat-sections" role="tablist" aria-label="Stadium sections">
+                <div class="fan-seat-sections" role="tablist" aria-label="Stadyum tribünleri">
                     @for (int i = 0; i < sections.Count; i++)
                     {
                         var sec = sections[i];
@@ -67,7 +69,7 @@
                 {
                     var sec = sections[i];
                     <div class="fan-seat-panel @(i == 0 ? "" : "d-none")" data-section-panel="@sec.Key">
-                        <div class="fan-entity-meta mb-3">@sec.Stand &mdash; tap any open seat below.</div>
+                        <div class="fan-entity-meta mb-3">@sec.Stand &mdash; boş bir koltuğa tıklayın.</div>
                         <div class="fan-seat-grid">
                             @foreach (var seat in sec.Seats)
                             {
@@ -77,7 +79,7 @@
                                         data-seat-code="@seat"
                                         data-seat-stand="@sec.Stand"
                                         disabled="@isTaken"
-                                        aria-label="Seat @seat @(isTaken ? "taken" : "available")">
+                                        aria-label="Koltuk @seat @(isTaken ? "dolu" : "boş")">
                                     @seat
                                 </button>
                             }
@@ -88,15 +90,15 @@
                 <div class="fan-seat-legend">
                     <span class="fan-seat-legend-item">
                         <span class="fan-seat-swatch fan-seat-swatch-open"></span>
-                        Available
+                        Boş
                     </span>
                     <span class="fan-seat-legend-item">
                         <span class="fan-seat-swatch fan-seat-swatch-selected"></span>
-                        Your pick
+                        Seçiminiz
                     </span>
                     <span class="fan-seat-legend-item">
                         <span class="fan-seat-swatch fan-seat-swatch-taken"></span>
-                        Taken
+                        Dolu
                     </span>
                 </div>
             </div>
@@ -107,11 +109,11 @@
         <div class="fan-ticket-stub">
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
-                    <span class="fan-kicker">Step 2 &middot; Matchday admission</span>
-                    <h2 class="fan-section-title mt-1">@Model.Match.HomeTeamName vs @Model.Match.AwayTeamName</h2>
+                    <span class="fan-kicker">2. Adım &middot; Maç Girişi</span>
+                    <h2 class="fan-section-title mt-1">@Model.Match.HomeTeamName - @Model.Match.AwayTeamName</h2>
                 </div>
                 <div class="text-md-end">
-                    <span class="fan-kicker">Official price</span>
+                    <span class="fan-kicker">Resmi fiyat</span>
                     <div class="fan-ticket-price-big" aria-readonly="true">&euro;@Model.Price.ToString("N2")</div>
                 </div>
             </div>
@@ -124,40 +126,40 @@
                 <input type="hidden" name="seatNumber" id="selectedSeatInput" value="" />
 
                 <div class="mb-4">
-                    <label class="fan-label d-block mb-2">Selected seat</label>
+                    <label class="fan-label d-block mb-2">Seçilen koltuk</label>
                     <div class="fan-seat-selected-box" id="selectedSeatBox">
                         <div>
-                            <div class="fan-seat-selected-code" id="selectedSeatCode">None yet</div>
-                            <div class="fan-entity-meta" id="selectedSeatStand">Pick an available seat from the stadium map.</div>
+                            <div class="fan-seat-selected-code" id="selectedSeatCode">Henüz seçilmedi</div>
+                            <div class="fan-entity-meta" id="selectedSeatStand">Stadyum haritasından boş bir koltuk seçin.</div>
                         </div>
-                        <span class="fan-tag" id="selectedSeatBadge">Required</span>
+                        <span class="fan-tag" id="selectedSeatBadge">Zorunlu</span>
                     </div>
                     <div class="form-text d-none" id="seatPickError" style="color: var(--pop); font-weight: 600;">
-                        Please choose a seat from the map on the left before confirming.
+                        Onaylamadan önce lütfen sol taraftaki haritadan bir koltuk seçin.
                     </div>
                 </div>
 
                 <div class="mb-4">
-                    <label class="fan-label d-block mb-1">Email address</label>
-                    <input type="email" name="fanEmail" class="form-control" placeholder="name@gmail.com" required />
-                    <div class="form-text">Already registered? Just enter your email. Accepted domains: gmail.com, outlook.com, hotmail.com, yahoo.com.</div>
+                    <label class="fan-label d-block mb-1">E-posta adresi</label>
+                    <input type="email" name="fanEmail" class="form-control" placeholder="isim@gmail.com" required />
+                    <div class="form-text">Zaten kayıtlıysanız yalnızca e-posta adresinizi girin. Kabul edilen alan adları: gmail.com, outlook.com, hotmail.com, yahoo.com.</div>
                 </div>
 
                 <div class="fan-new-fan-box mb-4">
-                    <span class="fan-kicker mb-3">First time buying? Add your details</span>
+                    <span class="fan-kicker mb-3">İlk kez mi bilet alıyorsunuz? Bilgilerinizi ekleyin</span>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">First name</label>
-                            <input type="text" name="newFirstName" class="form-control" placeholder="e.g. Alex" />
+                            <label class="fan-label d-block mb-1">Ad</label>
+                            <input type="text" name="newFirstName" class="form-control" placeholder="örn. Ahmet" />
                         </div>
                         <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">Last name</label>
-                            <input type="text" name="newLastName" class="form-control" placeholder="e.g. Morgan" />
+                            <label class="fan-label d-block mb-1">Soyad</label>
+                            <input type="text" name="newLastName" class="form-control" placeholder="örn. Yılmaz" />
                         </div>
                         <div class="col-12">
-                            <label class="fan-label d-block mb-1">Nationality</label>
+                            <label class="fan-label d-block mb-1">Uyruk</label>
                             <select name="newNationalityNo" class="form-select">
-                                <option value="">Select country</option>
+                                <option value="">Ülke seçin</option>
                                 @foreach (var c in Model.Countries)
                                 {
                                     <option value="@c.Id">@c.Name</option>
@@ -168,8 +170,8 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-3 align-items-center">
-                    <button type="submit" class="fan-btn fan-btn-primary">Confirm ticket &mdash; &euro;@Model.Price.ToString("N2")</button>
-                    <a asp-action="Index" class="fan-btn fan-btn-secondary">Cancel</a>
+                    <button type="submit" class="fan-btn fan-btn-primary">Bileti onayla &mdash; &euro;@Model.Price.ToString("N2")</button>
+                    <a asp-action="Index" class="fan-btn fan-btn-secondary">İptal</a>
                 </div>
             </form>
         </div>
@@ -214,7 +216,7 @@
                     seatCodeEl.textContent = code;
                     seatStandEl.textContent = stand;
                     seatBoxEl.classList.add('has-seat');
-                    seatBadgeEl.textContent = 'Selected';
+                    seatBadgeEl.textContent = 'Seçildi';
                     seatBadgeEl.classList.add('fan-tag-win');
                     seatErrorEl.classList.add('d-none');
                 });

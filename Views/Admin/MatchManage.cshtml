@@ -1,13 +1,34 @@
 @model ChampionsLeague.Models.AdminMatchManageViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = $"Manage Match #{Model.Match.MatchNo}";
+    ViewData["Title"] = $"Maç #{Model.Match.MatchNo} Yönetimi";
+    var tr = new CultureInfo("tr-TR");
+
+    string TrGoalType(string gt) => gt switch
+    {
+        "Normal" => "Normal Gol",
+        "Penalty" => "Penaltı",
+        "Set-piece" => "Duran Top",
+        "Own-goal" => "Kendi Kalesine",
+        _ => gt
+    };
+
+    string TrRefRole(string role) => role switch
+    {
+        "Main Referee" => "Orta Hakem",
+        "Assistant Referee 1" => "1. Yardımcı Hakem",
+        "Assistant Referee 2" => "2. Yardımcı Hakem",
+        "Fourth Official" => "Dördüncü Hakem",
+        "VAR" => "VAR",
+        _ => role
+    };
 }
 
 <div class="breadcrumb-mini">
-    <a asp-action="Matches">Matches</a>
+    <a asp-action="Matches">Maçlar</a>
     <span>/</span>
-    <span>Match #@Model.Match.MatchNo</span>
+    <span>Maç #@Model.Match.MatchNo</span>
 </div>
 
 <div class="scoreboard-band mb-4">
@@ -16,7 +37,7 @@
             <div class="d-flex align-items-center gap-2 mb-2">
                 <span class="small opacity-75">@Model.Match.SeasonName &middot; @Model.Match.StageName</span>
                 <span class="status-pill @(Model.Match.IsPlayed ? "pill-success" : "pill-warning")">
-                    @(Model.Match.IsPlayed ? "Full Time" : "Upcoming")
+                    @(Model.Match.IsPlayed ? "Tamamlandı" : "Yaklaşan")
                 </span>
             </div>
             <div class="fs-3 fw-bold">
@@ -25,7 +46,7 @@
                 @Model.Match.AwayTeamName
             </div>
             <div class="small opacity-75 mt-1">
-                @Model.Match.StadiumName &middot; <span class="tabular">@Model.Match.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span>
+                @Model.Match.StadiumName &middot; <span class="tabular">@Model.Match.MatchDatetime.ToString("dd MMM yyyy, HH:mm", tr)</span>
             </div>
         </div>
 
@@ -36,10 +57,10 @@
                 <input type="hidden" name="isPlayed" value="@(Model.Match.IsPlayed ? "false" : "true")" />
                 <button type="submit" class="btn btn-sm @(Model.Match.IsPlayed ? "btn-outline-light" : "btn-primary")">
                     <svg class="icon icon-sm"><use href="#icon-check" /></svg>
-                    @(Model.Match.IsPlayed ? "Reopen Fixture" : "Mark Full Time")
+                    @(Model.Match.IsPlayed ? "Maçı Yeniden Aç" : "Tamamlandı İşaretle")
                 </button>
             </form>
-            <a asp-controller="Admin" asp-action="Matches" class="btn btn-sm btn-outline-light">Back to Matches</a>
+            <a asp-controller="Admin" asp-action="Matches" class="btn btn-sm btn-outline-light">Maçlara Dön</a>
         </div>
     </div>
 </div>
@@ -48,12 +69,12 @@
     <div class="surface-header">
         <h2 class="surface-title">
             <svg class="icon"><use href="#icon-users" /></svg>
-            Match Lineups
+            Maç Kadroları
         </h2>
         <form method="post" asp-action="AutoLoadSquads">
             @Html.AntiForgeryToken()
             <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
-            <button type="submit" class="btn btn-sm btn-outline-primary">Fill Default XI</button>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Varsayılan İlk 11'i Doldur</button>
         </form>
     </div>
     <div class="surface-body border-bottom">
@@ -67,7 +88,7 @@
                     <div class="col-6">
                         <label class="form-label">@Model.Match.HomeTeamName</label>
                         <select name="personNo" class="form-select form-select-sm" required>
-                            <option value="">Add squad player...</option>
+                            <option value="">Kadro oyuncusu ekle...</option>
                             @foreach (var p in Model.HomeAvailablePlayers)
                             {
                                 <option value="@p.PersonNo">#@p.ShirtNumber @p.PlayerName</option>
@@ -75,17 +96,17 @@
                         </select>
                     </div>
                     <div class="col-2">
-                        <label class="form-label">Min</label>
+                        <label class="form-label">Dk</label>
                         <input type="number" name="minutesPlayed" class="form-control form-control-sm tabular" value="90" min="0" max="130" required />
                     </div>
                     <div class="col-2">
                         <div class="form-check mb-1">
                             <input type="checkbox" class="form-check-input" name="isStarter" value="true" id="homeXi" checked />
-                            <label class="form-check-label small" for="homeXi">XI</label>
+                            <label class="form-check-label small" for="homeXi">İlk 11</label>
                         </div>
                     </div>
                     <div class="col-2">
-                        <button type="submit" class="btn btn-sm btn-primary w-100">Add</button>
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Ekle</button>
                     </div>
                 </form>
             </div>
@@ -99,7 +120,7 @@
                     <div class="col-6">
                         <label class="form-label">@Model.Match.AwayTeamName</label>
                         <select name="personNo" class="form-select form-select-sm" required>
-                            <option value="">Add squad player...</option>
+                            <option value="">Kadro oyuncusu ekle...</option>
                             @foreach (var p in Model.AwayAvailablePlayers)
                             {
                                 <option value="@p.PersonNo">#@p.ShirtNumber @p.PlayerName</option>
@@ -107,17 +128,17 @@
                         </select>
                     </div>
                     <div class="col-2">
-                        <label class="form-label">Min</label>
+                        <label class="form-label">Dk</label>
                         <input type="number" name="minutesPlayed" class="form-control form-control-sm tabular" value="90" min="0" max="130" required />
                     </div>
                     <div class="col-2">
                         <div class="form-check mb-1">
                             <input type="checkbox" class="form-check-input" name="isStarter" value="true" id="awayXi" checked />
-                            <label class="form-check-label small" for="awayXi">XI</label>
+                            <label class="form-check-label small" for="awayXi">İlk 11</label>
                         </div>
                     </div>
                     <div class="col-2">
-                        <button type="submit" class="btn btn-sm btn-dark w-100">Add</button>
+                        <button type="submit" class="btn btn-sm btn-dark w-100">Ekle</button>
                     </div>
                 </form>
             </div>
@@ -129,7 +150,7 @@
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
-                    <tr><th>Club</th><th>#</th><th>Player</th><th>Role</th><th class="text-end">Min</th><th class="text-end">Goals</th><th class="text-end">Assists</th><th></th></tr>
+                    <tr><th>Kulüp</th><th>#</th><th>Oyuncu</th><th>Rol</th><th class="text-end">Dk</th><th class="text-end">Gol</th><th class="text-end">Asist</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var p in Model.Lineup)
@@ -138,7 +159,7 @@
                             <td class="fw-semibold">@p.TeamName</td>
                             <td class="tabular text-muted">#@p.ShirtNumber</td>
                             <td>@p.PlayerName <span class="small text-muted">(@p.PositionName)</span></td>
-                            <td><span class="status-pill @(p.IsStarter ? "pill-success" : "pill-neutral")">@(p.IsStarter ? "XI" : "Sub")</span></td>
+                            <td><span class="status-pill @(p.IsStarter ? "pill-success" : "pill-neutral")">@(p.IsStarter ? "İlk 11" : "Yedek")</span></td>
                             <td class="text-end tabular">@p.MinutesPlayed'</td>
                             <td class="text-end tabular fw-semibold">@p.Goals</td>
                             <td class="text-end tabular">@p.Assists</td>
@@ -153,13 +174,13 @@
                                         data-team-name="@p.TeamName"
                                         data-is-starter="@p.IsStarter.ToString().ToLowerInvariant()"
                                         data-minutes="@p.MinutesPlayed">
-                                    Change
+                                    Değiştir
                                 </button>
                                 <form method="post" asp-action="RemoveMatchPlayer" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                                     <input type="hidden" name="personNo" value="@p.PersonNo" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove from lineup">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Kadrodan çıkar">
                                         <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                     </button>
                                 </form>
@@ -172,7 +193,7 @@
     }
     else
     {
-        <div class="empty-state">Add players to the lineup first before recording goals or cards.</div>
+        <div class="empty-state">Gol veya kart eklemeden önce maç kadrosuna oyuncu ekleyin.</div>
     }
 </div>
 
@@ -182,7 +203,7 @@
             <div class="surface-header">
                 <h2 class="surface-title">
                     <svg class="icon"><use href="#icon-goal" /></svg>
-                    Goals
+                    Goller
                 </h2>
                 <span class="status-pill pill-neutral tabular">@Model.Goals.Count</span>
             </div>
@@ -195,9 +216,9 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                     <div class="col-md-6">
-                        <label class="form-label">Scorer</label>
+                        <label class="form-label">Golü Atan</label>
                         <select name="scorerPersonNo" id="goalScorerSelect" class="form-select form-select-sm" required>
-                            <option value="">Select player</option>
+                            <option value="">Oyuncu seçin</option>
                             @foreach (var p in Model.Lineup)
                             {
                                 <option value="@p.PersonNo" data-team="@p.TeamNo">@p.PlayerName (@p.TeamName)</option>
@@ -205,22 +226,22 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Minute</label>
+                        <label class="form-label">Dakika</label>
                         <input type="number" name="goalMinute" class="form-control form-control-sm tabular" value="45" min="1" max="130" required />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Type</label>
+                        <label class="form-label">Gol Türü</label>
                         <select name="goalType" id="goalTypeSelect" class="form-select form-select-sm" required>
-                            <option value="Normal">Normal</option>
-                            <option value="Penalty">Penalty</option>
-                            <option value="Set-piece">Set-piece</option>
-                            <option value="Own-goal">Own-goal</option>
+                            <option value="Normal">Normal Gol</option>
+                            <option value="Penalty">Penaltı</option>
+                            <option value="Set-piece">Duran Top</option>
+                            <option value="Own-goal">Kendi Kalesine</option>
                         </select>
                     </div>
                     <div class="col-md-7">
-                        <label class="form-label">Assist (Normal Goals Only — Same Team)</label>
+                        <label class="form-label">Asist</label>
                         <select name="assistPersonNo" id="goalAssistSelect" class="form-select form-select-sm">
-                            <option value="">None</option>
+                            <option value="">Yok</option>
                             @foreach (var p in Model.Lineup)
                             {
                                 <option value="@p.PersonNo" data-team="@p.TeamNo">@p.PlayerName (@p.TeamName)</option>
@@ -228,10 +249,10 @@
                         </select>
                     </div>
                     <div class="col-md-5 d-flex align-items-end justify-content-md-end">
-                        <button type="submit" class="btn btn-sm btn-primary w-100">Record Goal</button>
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Golü Kaydet</button>
                     </div>
                     <div class="col-12">
-                        <span class="small text-muted" id="goalCreditHint">Select a scorer — credited team and eligible teammates update automatically.</span>
+                        <span class="small text-muted" id="goalCreditHint">Golü atan oyuncuyu seçin — golün yazılacağı takım ve takım arkadaşları otomatik güncellenir.</span>
                     </div>
                 </form>
             </div>
@@ -239,14 +260,14 @@
             {
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead><tr><th>Min</th><th>Scorer</th><th>Type</th><th>Team</th><th>Assist</th><th></th></tr></thead>
+                        <thead><tr><th>Dk</th><th>Golü Atan</th><th>Tür</th><th>Takım</th><th>Asist</th><th></th></tr></thead>
                         <tbody>
                             @foreach (var g in Model.Goals)
                             {
                                 <tr>
                                     <td class="tabular fw-bold text-muted">@g.GoalMinute'</td>
                                     <td class="fw-semibold">@g.ScorerName</td>
-                                    <td><span class="status-pill pill-neutral">@g.GoalType</span></td>
+                                    <td><span class="status-pill pill-neutral">@TrGoalType(g.GoalType)</span></td>
                                     <td class="small text-muted">@g.TeamName</td>
                                     <td class="small text-muted">@(g.AssistPlayerName ?? "—")</td>
                                     <td class="text-end">
@@ -254,7 +275,7 @@
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                                             <input type="hidden" name="goalNo" value="@g.GoalNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete goal">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Golü sil">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>
@@ -267,7 +288,7 @@
             }
             else
             {
-                <div class="empty-state">No goals recorded.</div>
+                <div class="empty-state">Henüz gol kaydedilmedi.</div>
             }
         </div>
     </div>
@@ -277,7 +298,7 @@
             <div class="surface-header">
                 <h2 class="surface-title">
                     <svg class="icon"><use href="#icon-card" /></svg>
-                    Cards
+                    Kartlar
                 </h2>
                 <span class="status-pill pill-neutral tabular">@Model.Cards.Count</span>
             </div>
@@ -286,9 +307,9 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                     <div class="col-12">
-                        <label class="form-label">Player</label>
+                        <label class="form-label">Oyuncu</label>
                         <select name="personNo" class="form-select form-select-sm" required>
-                            <option value="">Select player</option>
+                            <option value="">Oyuncu seçin</option>
                             @foreach (var p in Model.Lineup)
                             {
                                 <option value="@p.PersonNo">@p.PlayerName (@p.TeamName)</option>
@@ -296,18 +317,18 @@
                         </select>
                     </div>
                     <div class="col-5">
-                        <label class="form-label">Minute</label>
+                        <label class="form-label">Dakika</label>
                         <input type="number" name="cardMinute" class="form-control form-control-sm tabular" value="60" min="1" max="130" required />
                     </div>
                     <div class="col-7">
-                        <label class="form-label">Card</label>
+                        <label class="form-label">Kart</label>
                         <select name="cardType" class="form-select form-select-sm" required>
-                            <option value="Yellow">Yellow</option>
-                            <option value="Red">Red</option>
+                            <option value="Yellow">Sarı</option>
+                            <option value="Red">Kırmızı</option>
                         </select>
                     </div>
                     <div class="col-12 mt-2">
-                        <button type="submit" class="btn btn-sm btn-dark">Issue Card</button>
+                        <button type="submit" class="btn btn-sm btn-dark">Kartı Kaydet</button>
                     </div>
                 </form>
             </div>
@@ -315,20 +336,20 @@
             {
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead><tr><th>Min</th><th>Card</th><th>Player</th><th></th></tr></thead>
+                        <thead><tr><th>Dk</th><th>Kart</th><th>Oyuncu</th><th></th></tr></thead>
                         <tbody>
                             @foreach (var c in Model.Cards)
                             {
                                 <tr>
                                     <td class="tabular text-muted">@c.CardMinute'</td>
-                                    <td><span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")" title="@c.CardType"></span></td>
+                                    <td><span class="card-chip @(c.CardType == "Yellow" ? "card-chip-yellow" : "card-chip-red")" title="@(c.CardType == "Yellow" ? "Sarı" : "Kırmızı")"></span></td>
                                     <td class="fw-semibold small">@c.PlayerName</td>
                                     <td class="text-end">
                                         <form method="post" asp-action="DeleteCard" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                                             <input type="hidden" name="cardNo" value="@c.CardNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete card">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Kartı sil">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>
@@ -341,7 +362,7 @@
             }
             else
             {
-                <div class="empty-state">No cards issued.</div>
+                <div class="empty-state">Henüz kart kaydedilmedi.</div>
             }
         </div>
     </div>
@@ -351,7 +372,7 @@
     <div class="surface-header">
         <h2 class="surface-title">
             <svg class="icon"><use href="#icon-flag" /></svg>
-            Match Officials
+            Maç Hakemleri
         </h2>
     </div>
     <div class="surface-body border-bottom">
@@ -369,7 +390,7 @@
                 <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                 <div class="col-md-5">
                     <select name="personNo" class="form-select form-select-sm" required>
-                        <option value="">Select referee</option>
+                        <option value="">Hakem seçin</option>
                         @foreach (var r in availableRefs)
                         {
                             <option value="@r.PersonNo">@r.FullName (@r.Nationality)</option>
@@ -380,18 +401,18 @@
                     <select name="refereeRole" class="form-select form-select-sm" required>
                         @foreach (var role in openRoles)
                         {
-                            <option value="@role">@role</option>
+                            <option value="@role">@TrRefRole(role)</option>
                         }
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Assign</button>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Ata</button>
                 </div>
             </form>
         }
         else
         {
-            <div class="small text-muted">All official positions (Main Referee, Assistant Referees 1 &amp; 2, Fourth Official, VAR) are assigned. Remove an official below to reassign a position.</div>
+            <div class="small text-muted">Tüm hakem görevleri (Orta Hakem, 1. ve 2. Yardımcı Hakem, Dördüncü Hakem, VAR) atandı. Yeniden atamak için aşağıdan bir hakemi çıkarın.</div>
         }
     </div>
     @if (Model.AssignedReferees.Count > 0)
@@ -403,13 +424,13 @@
                     {
                         <tr>
                             <td class="fw-semibold">@r.RefereeName <span class="small text-muted">(@r.Nationality)</span></td>
-                            <td><span class="status-pill pill-neutral">@r.RefereeRole</span></td>
+                            <td><span class="status-pill pill-neutral">@TrRefRole(r.RefereeRole)</span></td>
                             <td class="text-end">
                                 <form method="post" asp-action="RemoveMatchReferee" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                                     <input type="hidden" name="personNo" value="@r.PersonNo" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Remove referee">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Hakemi çıkar">
                                         <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                     </button>
                                 </form>
@@ -422,7 +443,7 @@
     }
     else
     {
-        <div class="empty-state">No officials assigned.</div>
+        <div class="empty-state">Henüz hakem atanmadı.</div>
     }
 </div>
 
@@ -434,35 +455,35 @@
                 <input type="hidden" name="matchNo" value="@Model.Match.MatchNo" />
                 <input type="hidden" name="oldPersonNo" id="changeOldPersonNo" />
                 <div class="modal-header">
-                    <h5 class="modal-title fw-semibold">Change Lineup Player</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title fw-semibold">Kadro Oyuncusunu Değiştir</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body">
                     <div class="small text-muted mb-3">
-                        Club: <strong id="changeTeamName"></strong>
+                        Kulüp: <strong id="changeTeamName"></strong>
                     </div>
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label">Player</label>
+                            <label class="form-label">Oyuncu</label>
                             <select name="newPersonNo" id="changeNewPersonSelect" class="form-select" required></select>
-                            <div class="form-text">Keep the current player to adjust role/minutes, or pick another squad player to replace them.</div>
+                            <div class="form-text">Rol veya dakika düzenlemek için mevcut oyuncuyu koruyun ya da yerine başka bir kadro oyuncusu seçin.</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Role</label>
+                            <label class="form-label">Rol</label>
                             <select name="isStarter" id="changeIsStarter" class="form-select" required>
-                                <option value="true">Starter (XI)</option>
-                                <option value="false">Substitute (Sub)</option>
+                                <option value="true">İlk 11</option>
+                                <option value="false">Yedek</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Minutes Played</label>
+                            <label class="form-label">Oynadığı Dakika</label>
                             <input type="number" name="minutesPlayed" id="changeMinutesPlayed" class="form-control tabular" min="0" max="130" required />
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Change</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Değişikliği Kaydet</button>
                 </div>
             </form>
         </div>
@@ -510,7 +531,7 @@
 
             const currentOpt = document.createElement('option');
             currentOpt.value = personNo;
-            currentOpt.textContent = playerLabel + ' (Current)';
+            currentOpt.textContent = playerLabel + ' (Mevcut)';
             sel.appendChild(currentOpt);
 
             const bench = teamNo === homeTeamNo ? homeBench : awayBench;

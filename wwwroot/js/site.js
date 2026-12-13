@@ -33,9 +33,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const goalCreditHint = document.getElementById("goalCreditHint");
     if (goalForm && scorerSelect && goalTypeSelect && goalAssistSelect) {
         const homeTeamId = goalForm.getAttribute("data-home-team") || "";
-        const homeTeamName = goalForm.getAttribute("data-home-name") || "Home";
+        const homeTeamName = goalForm.getAttribute("data-home-name") || "Ev Sahibi";
         const awayTeamId = goalForm.getAttribute("data-away-team") || "";
-        const awayTeamName = goalForm.getAttribute("data-away-name") || "Away";
+        const awayTeamName = goalForm.getAttribute("data-away-name") || "Deplasman";
+        const trGoalTypes = {
+            "Normal": "Normal Gol",
+            "Penalty": "Penaltı",
+            "Set-piece": "Duran Top",
+            "Own-goal": "Kendi Kalesine"
+        };
 
         const allAssistPlayers = Array.from(goalAssistSelect.options)
             .filter((o) => o.value !== "")
@@ -50,6 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const opt = scorerSelect.options[scorerSelect.selectedIndex];
             const scorerTeam = opt ? (opt.getAttribute("data-team") || "") : "";
             const goalType = goalTypeSelect.value;
+            const goalTypeLabel = trGoalTypes[goalType] || goalType;
             const isNormal = goalType === "Normal";
             const isOwnGoal = goalType === "Own-goal";
             const prevAssist = goalAssistSelect.value;
@@ -57,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
             goalAssistSelect.innerHTML = "";
             const noneOpt = document.createElement("option");
             noneOpt.value = "";
-            noneOpt.textContent = isNormal ? "None" : `None (${goalType} — no assist)`;
+            noneOpt.textContent = isNormal ? "Yok" : `Yok (${goalTypeLabel} — asist eklenemez)`;
             goalAssistSelect.appendChild(noneOpt);
 
             if (!scorerId || !isNormal) {
@@ -80,15 +87,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (goalCreditHint) {
                 if (!scorerId) {
-                    goalCreditHint.textContent = "Select a scorer — credited team and eligible teammates update automatically.";
+                    goalCreditHint.textContent = "Golü atan oyuncuyu seçin — golün yazılacağı takım ve takım arkadaşları otomatik güncellenir.";
                 } else {
                     const creditedId = isOwnGoal
                         ? (scorerTeam === homeTeamId ? awayTeamId : homeTeamId)
                         : scorerTeam;
                     const creditedName = creditedId === homeTeamId ? homeTeamName : awayTeamName;
                     goalCreditHint.textContent = isNormal
-                        ? `Goal will be credited to ${creditedName}.`
-                        : `${goalType} will be credited to ${creditedName} (no assist allowed).`;
+                        ? `Gol ${creditedName} takımına yazılacak.`
+                        : `${goalTypeLabel} ${creditedName} takımına yazılacak (asist eklenemez).`;
                 }
             }
         };
@@ -125,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
             taskLocked = locked;
             adminPortalLink.classList.toggle("opacity-50", locked);
             adminPortalLink.setAttribute("aria-disabled", locked ? "true" : "false");
-            adminPortalLink.title = locked ? "Complete or cancel your current task before switching to Admin." : "";
+            adminPortalLink.title = locked ? "Yönetim paneline geçmeden önce mevcut işleminizi tamamlayın veya iptal edin." : "";
         };
 
         adminPortalLink.addEventListener("click", (e) => {
@@ -178,7 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (match) visible++;
             });
             if (countEl) {
-                countEl.textContent = `${visible} shown`;
+                countEl.textContent = `${visible} kayıt`;
             }
         };
 

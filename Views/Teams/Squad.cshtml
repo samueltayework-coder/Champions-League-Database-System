@@ -1,33 +1,33 @@
 @model ChampionsLeague.Models.TeamSquadViewModel
 
 @{
-    ViewData["Title"] = $"{Model.TeamName} Squad";
+    ViewData["Title"] = $"{Model.TeamName} Kadrosu";
 }
 
 <div class="fan-breadcrumb">
-    <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo">Teams</a>
+    <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo">Takımlar</a>
     <span>/</span>
     <a asp-action="Details" asp-route-id="@Model.TeamNo">@Model.TeamName</a>
     <span>/</span>
-    <span>Squad</span>
+    <span>Kadro</span>
 </div>
 
 <div class="fan-page-header">
     <div>
         <span class="fan-kicker">@Model.CountryName &middot; @Model.StadiumName</span>
-        <h1 class="fan-page-title">@Model.TeamName Squad</h1>
-        <p class="fan-page-sub">@Model.Players.Count registered players for the selected season.</p>
+        <h1 class="fan-page-title">@Model.TeamName Kadrosu</h1>
+        <p class="fan-page-sub">Seçili sezonda kayıtlı @Model.Players.Count futbolcu.</p>
     </div>
 
     @if (Model.Seasons.Count > 0)
     {
         <form method="get" asp-action="Squad" asp-route-id="@Model.TeamNo" class="fan-field">
-            <label class="fan-label">Season</label>
-            <select name="seasonNo" class="fan-select form-select" style="min-width: 210px;" onchange="this.form.submit()" aria-label="Select season">
+            <label class="fan-label">Sezon</label>
+            <select name="seasonNo" class="fan-select form-select" style="min-width: 210px;" onchange="this.form.submit()" aria-label="Sezon seçin">
                 @foreach (var season in Model.Seasons)
                 {
                     <option value="@season.SeasonNo" selected="@(Model.SelectedSeasonNo == season.SeasonNo)">
-                        @season.SeasonName @(season.IsFinalized ? "(Finalized)" : "")
+                        @season.SeasonName @(season.IsFinalized ? "(Kesinleşti)" : "")
                     </option>
                 }
             </select>
@@ -57,11 +57,11 @@
                 <div class="fan-stat-strip">
                     <div>
                         <div class="fan-stat-mini-val">@player.SeasonGoals</div>
-                        <div class="fan-stat-mini-lbl">Goals</div>
+                        <div class="fan-stat-mini-lbl">Gol</div>
                     </div>
                     <div>
                         <div class="fan-stat-mini-val">@player.SeasonAssists</div>
-                        <div class="fan-stat-mini-lbl">Assists</div>
+                        <div class="fan-stat-mini-lbl">Asist</div>
                     </div>
                 </div>
             </a>
@@ -70,5 +70,5 @@
 }
 else
 {
-    <div class="fan-empty">No squad players registered for this season yet.</div>
+    <div class="fan-empty">Bu sezon için kayıtlı kadro oyuncusu henüz bulunmuyor.</div>
 }

@@ -1,24 +1,26 @@
 @model ChampionsLeague.Models.TicketsIndexViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Tickets";
+    ViewData["Title"] = "Biletler";
+    var tr = new CultureInfo("tr-TR");
 }
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Matchday Box Office</span>
-        <h1 class="fan-page-title">Tickets</h1>
-        <p class="fan-page-sub">Grab your seat for upcoming Champions Night fixtures.</p>
+        <span class="fan-kicker">Maç Günü Gişesi</span>
+        <h1 class="fan-page-title">Biletler</h1>
+        <p class="fan-page-sub">Yaklaşan Şampiyonlar Gecesi maçları için yerinizi ayırtın.</p>
     </div>
-    <button type="button" class="fan-btn fan-btn-secondary" data-bs-toggle="modal" data-bs-target="#registerFanModal">
-        Register fan account
-    </button>
+    <a asp-action="Register" class="fan-btn fan-btn-secondary">
+        Taraftar hesabı oluştur
+    </a>
 </div>
 
 <section class="fan-section">
     <div class="fan-section-head">
-        <h2 class="fan-section-title">Upcoming fixtures on sale</h2>
-        <span class="fan-tag tabular">@Model.AvailableMatches.Count matches</span>
+        <h2 class="fan-section-title">Satıştaki yaklaşan maçlar</h2>
+        <span class="fan-tag tabular">@Model.AvailableMatches.Count maç</span>
     </div>
 
     @if (Model.AvailableMatches.Count > 0)
@@ -31,12 +33,12 @@
                     <div>
                         <div class="fan-match-top mb-3">
                             <span>@m.StageName</span>
-                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm", tr)</span>
                         </div>
 
                         <h3 class="fan-entity-title mb-1">
                             <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" style="color: var(--brand);">
-                                @m.HomeTeamName vs @m.AwayTeamName
+                                @m.HomeTeamName - @m.AwayTeamName
                             </a>
                         </h3>
                         <div class="fan-entity-meta">@m.StadiumName</div>
@@ -46,11 +48,11 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                         <div>
-                            <span class="fan-kicker">Official seat</span>
+                            <span class="fan-kicker">Resmi bilet</span>
                             <div class="fan-ticket-price-big">&euro;@m.TicketPrice.ToString("N2")</div>
-                            <div class="fan-entity-meta tabular">@remaining.ToString("N0") seats left</div>
+                            <div class="fan-entity-meta tabular">@remaining.ToString("N0") koltuk kaldı</div>
                         </div>
-                        <a asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-primary">Get tickets</a>
+                        <a asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-primary">Bilet al</a>
                     </div>
                 </article>
             }
@@ -58,55 +60,6 @@
     }
     else
     {
-        <div class="fan-empty">No upcoming fixtures are on sale right now.</div>
+        <div class="fan-empty">Şu anda satışta olan yaklaşan maç bulunmuyor.</div>
     }
 </section>
-
-<div class="modal fade" id="registerFanModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form method="post" asp-action="RegisterFan" data-fan-task-form="true">
-                @Html.AntiForgeryToken()
-                <div class="modal-header">
-                    <h5 class="modal-title">Register fan account</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">First name</label>
-                            <input type="text" name="firstName" class="form-control" placeholder="e.g. Alex" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">Last name</label>
-                            <input type="text" name="lastName" class="form-control" placeholder="e.g. Morgan" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">Nationality</label>
-                            <select name="nationalityNo" class="form-select" required>
-                                <option value="">Select country</option>
-                                @foreach (var c in Model.Countries)
-                                {
-                                    <option value="@c.Id">@c.Name</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="fan-label d-block mb-1">Date of birth</label>
-                            <input type="date" name="dateOfBirth" class="form-control" />
-                        </div>
-                        <div class="col-12">
-                            <label class="fan-label d-block mb-1">Email address</label>
-                            <input type="email" name="email" class="form-control" placeholder="name@gmail.com" required />
-                            <div class="form-text">Accepted domains: gmail.com, outlook.com, hotmail.com, yahoo.com</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="fan-btn fan-btn-secondary fan-btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="fan-btn fan-btn-primary fan-btn-sm">Create account</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>

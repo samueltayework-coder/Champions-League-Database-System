@@ -1,7 +1,9 @@
 @model ChampionsLeague.Models.MatchesIndexViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Matches";
+    ViewData["Title"] = "Maçlar";
+    var tr = new CultureInfo("tr-TR");
     var groupedByStage = Model.Matches
         .GroupBy(m => m.StageName)
         .ToList();
@@ -9,33 +11,33 @@
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Fixtures &amp; Results</span>
-        <h1 class="fan-page-title">Matches</h1>
-        <p class="fan-page-sub">Latest full-time scores and upcoming European nights.</p>
+        <span class="fan-kicker">Fikstür ve Sonuçlar</span>
+        <h1 class="fan-page-title">Maçlar</h1>
+        <p class="fan-page-sub">Tamamlanan karşılaşmalar ve yaklaşan Avrupa geceleri.</p>
     </div>
 </div>
 
 <div class="fan-pill-tabs">
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="played"
        class="fan-pill-tab @(Model.StatusFilter == "played" ? "active" : "")">
-        Recent results
+        Son sonuçlar
     </a>
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="upcoming"
        class="fan-pill-tab @(Model.StatusFilter == "upcoming" ? "active" : "")">
-        Upcoming fixtures
+        Yaklaşan maçlar
     </a>
     <a asp-action="Index" asp-route-seasonNo="@Model.SelectedSeasonNo" asp-route-stageNo="@Model.SelectedStageNo" asp-route-status="all"
        class="fan-pill-tab @(Model.StatusFilter == "all" ? "active" : "")">
-        All matches
+        Tüm maçlar
     </a>
 </div>
 
 <form method="get" class="fan-filter-bar">
     <input type="hidden" name="status" value="@Model.StatusFilter" />
     <div class="fan-field flex-grow-1" style="min-width: 220px;">
-        <label class="fan-label">Season</label>
+        <label class="fan-label">Sezon</label>
         <select name="seasonNo" class="fan-select form-select">
-            <option value="0" selected="@(Model.SelectedSeasonNo == 0)">All seasons</option>
+            <option value="0" selected="@(Model.SelectedSeasonNo == 0)">Tüm sezonlar</option>
             @foreach (var s in Model.Seasons)
             {
                 <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">@s.SeasonName</option>
@@ -43,16 +45,16 @@
         </select>
     </div>
     <div class="fan-field flex-grow-1" style="min-width: 220px;">
-        <label class="fan-label">Stage</label>
+        <label class="fan-label">Aşama</label>
         <select name="stageNo" class="fan-select form-select">
-            <option value="">All stages</option>
+            <option value="">Tüm aşamalar</option>
             @foreach (var st in Model.Stages)
             {
                 <option value="@st.Id" selected="@(Model.SelectedStageNo == st.Id)">@st.Name</option>
             }
         </select>
     </div>
-    <button type="submit" class="fan-btn fan-btn-primary">Show matches</button>
+    <button type="submit" class="fan-btn fan-btn-primary">Maçları göster</button>
 </form>
 
 @if (groupedByStage.Count > 0)
@@ -62,7 +64,7 @@
         <section class="fan-stage-group">
             <h2 class="fan-stage-heading">
                 <span>@stageGroup.Key</span>
-                <span class="tabular">@stageGroup.Count() matches</span>
+                <span class="tabular">@stageGroup.Count() maç</span>
             </h2>
 
             <div class="fan-match-grid">
@@ -72,7 +74,7 @@
                     <div class="fan-match-card">
                         <div class="fan-match-top">
                             <span>@m.SeasonName</span>
-                            <span class="tabular">@m.MatchDatetime.ToString("ddd, dd MMM yyyy")</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("ddd, dd MMM yyyy", tr)</span>
                         </div>
 
                         <div class="fan-match-body">
@@ -84,7 +86,7 @@
                                 @if (m.IsPlayed)
                                 {
                                     <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
-                                    <span class="fan-ft-badge">FT</span>
+                                    <span class="fan-ft-badge">MS</span>
                                 }
                                 else
                                 {
@@ -100,10 +102,10 @@
                         <div class="fan-match-foot">
                             <span>@m.StadiumName</span>
                             <div class="d-flex gap-2">
-                                <a asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-secondary">Match centre</a>
+                                <a asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-secondary">Maç merkezi</a>
                                 @if (canBook)
                                 {
-                                    <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">Tickets</a>
+                                    <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">Biletler</a>
                                 }
                             </div>
                         </div>
@@ -115,5 +117,5 @@
 }
 else
 {
-    <div class="fan-empty">No matches yet this season for that filter.</div>
+    <div class="fan-empty">Seçili filtre için bu sezonda henüz maç bulunmuyor.</div>
 }

@@ -1,18 +1,18 @@
 @model ChampionsLeague.Models.StatsDashboardViewModel
 
 @{
-    ViewData["Title"] = "Stats";
+    ViewData["Title"] = "İstatistikler";
 }
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Season Numbers</span>
-        <h1 class="fan-page-title">Statistics</h1>
-        <p class="fan-page-sub">Top scorers, playmakers, and disciplinary leaders.</p>
+        <span class="fan-kicker">Sezon Verileri</span>
+        <h1 class="fan-page-title">İstatistikler</h1>
+        <p class="fan-page-sub">Gol kralları, asist liderleri ve disiplin tablosu.</p>
     </div>
     <form method="get">
-        <select name="seasonNo" class="fan-select" onchange="this.form.submit()" aria-label="Filter by season">
-            <option value="" selected="@(!Model.SelectedSeasonNo.HasValue)">All Seasons</option>
+        <select name="seasonNo" class="fan-select" onchange="this.form.submit()" aria-label="Sezona göre filtrele">
+            <option value="" selected="@(!Model.SelectedSeasonNo.HasValue)">Tüm Sezonlar</option>
             @foreach (var s in Model.Seasons)
             {
                 <option value="@s.SeasonNo" selected="@(Model.SelectedSeasonNo == s.SeasonNo)">@s.SeasonName</option>
@@ -27,7 +27,7 @@
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="fan-section-head mb-3">
-                <h2 class="fan-section-title">Top Scorers</h2>
+                <h2 class="fan-section-title">Gol Kralları</h2>
             </div>
             @if (Model.TopScorers.Count > 0)
             {
@@ -37,12 +37,12 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Player</th>
-                                    <th>Club</th>
+                                    <th>Oyuncu</th>
+                                    <th>Kulüp</th>
                                     <th class="text-end">Norm</th>
                                     <th class="text-end">Pen</th>
-                                    <th class="text-end">Set</th>
-                                    <th class="text-end">Goals</th>
+                                    <th class="text-end">Duran</th>
+                                    <th class="text-end">Gol</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -69,13 +69,13 @@
             }
             else
             {
-                <div class="fan-empty">No goals have been scored yet.</div>
+                <div class="fan-empty">Henüz gol kaydı bulunmuyor.</div>
             }
         </div>
 
         <div class="col-lg-6">
             <div class="fan-section-head mb-3">
-                <h2 class="fan-section-title">Top Assisters</h2>
+                <h2 class="fan-section-title">Asist Liderleri</h2>
             </div>
             @if (Model.TopAssisters.Count > 0)
             {
@@ -85,10 +85,10 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Player</th>
-                                    <th>Club</th>
-                                    <th class="text-end">Apps</th>
-                                    <th class="text-end">Assists</th>
+                                    <th>Oyuncu</th>
+                                    <th>Kulüp</th>
+                                    <th class="text-end">Maç</th>
+                                    <th class="text-end">Asist</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -113,7 +113,7 @@
             }
             else
             {
-                <div class="fan-empty">No assists recorded yet.</div>
+                <div class="fan-empty">Henüz asist kaydı bulunmuyor.</div>
             }
         </div>
     </div>
@@ -121,8 +121,8 @@
 
 <section class="fan-section">
     <div class="fan-section-head">
-        <h2 class="fan-section-title">Disciplinary Leaderboard</h2>
-        <a asp-action="Cards" asp-route-seasonNo="@Model.SelectedSeasonNo" class="fan-section-link">Full cards log</a>
+        <h2 class="fan-section-title">Disiplin Tablosu</h2>
+        <a asp-action="Cards" asp-route-seasonNo="@Model.SelectedSeasonNo" class="fan-section-link">Tüm kart kayıtları</a>
     </div>
 
     @if (Model.DisciplineLeaderboard.Count > 0)
@@ -132,10 +132,10 @@
                 <table class="fan-table">
                     <thead>
                         <tr>
-                            <th>Player</th>
-                            <th>Club</th>
-                            <th class="text-end">Yellow</th>
-                            <th class="text-end">Red</th>
+                            <th>Oyuncu</th>
+                            <th>Kulüp</th>
+                            <th class="text-end">Sarı</th>
+                            <th class="text-end">Kırmızı</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -157,6 +157,6 @@
     }
     else
     {
-        <div class="fan-empty">Clean sheet so far &mdash; no cards issued yet.</div>
+        <div class="fan-empty">Henüz kart gösterilmedi.</div>
     }
 </section>

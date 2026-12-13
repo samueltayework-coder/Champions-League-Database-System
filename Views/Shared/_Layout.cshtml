@@ -1,14 +1,15 @@
 @using ChampionsLeague.Controllers
 @{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     bool lockPortalSwitch = ViewData["LockPortalSwitch"] as bool? == true;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] — Champions Night</title>
+    <title>@ViewData["Title"] — Şampiyonlar Gecesi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,41 +19,44 @@
 <body class="fan-shell">
     <header class="fan-header">
         <div class="fan-nav-inner">
-            <a class="fan-wordmark" asp-controller="Home" asp-action="Index">CHAMPIONS NIGHT</a>
+            <a class="fan-wordmark" asp-controller="Home" asp-action="Index">ŞAMPİYONLAR GECESİ</a>
 
             <button type="button"
                     class="fan-nav-toggle"
                     id="fanNavToggle"
                     aria-expanded="false"
                     aria-controls="fanNavCollapse">
-                Menu
+                Menü
             </button>
 
             <div class="fan-nav-collapse" id="fanNavCollapse">
-                <nav aria-label="Main navigation">
+                <nav aria-label="Ana menü">
                     <ul class="fan-nav-links">
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Matches" ? "active" : "")" asp-controller="Matches" asp-action="Index">Matches</a>
+                            <a class="fan-nav-link @(ctrl == "Matches" ? "active" : "")" asp-controller="Matches" asp-action="Index">Maçlar</a>
                         </li>
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Standings" ? "active" : "")" asp-controller="Standings" asp-action="Index">Table</a>
+                            <a class="fan-nav-link @(ctrl == "Standings" ? "active" : "")" asp-controller="Standings" asp-action="Index">Tablo</a>
                         </li>
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Teams" ? "active" : "")" asp-controller="Teams" asp-action="Index">Teams</a>
+                            <a class="fan-nav-link @(ctrl == "Teams" ? "active" : "")" asp-controller="Teams" asp-action="Index">Takımlar</a>
                         </li>
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Players" ? "active" : "")" asp-controller="Players" asp-action="Index">Players</a>
+                            <a class="fan-nav-link @(ctrl == "Players" ? "active" : "")" asp-controller="Players" asp-action="Index">Oyuncular</a>
                         </li>
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Stats" ? "active" : "")" asp-controller="Stats" asp-action="Index">Stats</a>
+                            <a class="fan-nav-link @(ctrl == "Stats" ? "active" : "")" asp-controller="Stats" asp-action="Index">İstatistikler</a>
                         </li>
                         <li>
-                            <a class="fan-nav-link @(ctrl == "Tickets" ? "active" : "")" asp-controller="Tickets" asp-action="Index">Tickets</a>
+                            <a class="fan-nav-link @(ctrl == "Tickets" && act != "Register" ? "active" : "")" asp-controller="Tickets" asp-action="Index">Biletler</a>
+                        </li>
+                        <li>
+                            <a class="fan-nav-link @(ctrl == "Tickets" && act == "Register" ? "active" : "")" asp-controller="Tickets" asp-action="Register">Kayıt Ol</a>
                         </li>
                         @if (!lockPortalSwitch)
                         {
                             <li>
-                                <a asp-controller="Admin" asp-action="Index" id="adminPortalLink" class="fan-nav-admin">Admin</a>
+                                <a asp-controller="Admin" asp-action="Index" id="adminPortalLink" class="fan-nav-admin">Yönetim</a>
                             </li>
                         }
                     </ul>
@@ -66,14 +70,14 @@
         {
             <div class="fan-alert fan-alert-success alert alert-dismissible fade show" role="alert">
                 <span>@successMsg</span>
-                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Kapat"></button>
             </div>
         }
         @if (TempData["Error"] is string errorMsg)
         {
             <div class="fan-alert fan-alert-error alert alert-dismissible fade show" role="alert">
                 <span>@errorMsg</span>
-                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-sm position-static p-1" data-bs-dismiss="alert" aria-label="Kapat"></button>
             </div>
         }
 
@@ -84,14 +88,15 @@
 
     <footer class="fan-footer">
         <div class="fan-footer-inner">
-            <span><strong>CHAMPIONS NIGHT</strong> &middot; UEFA Champions League Programme</span>
+            <span><strong>ŞAMPİYONLAR GECESİ</strong> &middot; UEFA Şampiyonlar Ligi Programı</span>
             <div class="fan-footer-links">
-                <a asp-controller="Matches" asp-action="Index">Matches</a>
-                <a asp-controller="Standings" asp-action="Index">Table</a>
-                <a asp-controller="Teams" asp-action="Index">Teams</a>
-                <a asp-controller="Players" asp-action="Index">Players</a>
-                <a asp-controller="Stats" asp-action="Index">Stats</a>
-                <a asp-controller="Tickets" asp-action="Index">Tickets</a>
+                <a asp-controller="Matches" asp-action="Index">Maçlar</a>
+                <a asp-controller="Standings" asp-action="Index">Tablo</a>
+                <a asp-controller="Teams" asp-action="Index">Takımlar</a>
+                <a asp-controller="Players" asp-action="Index">Oyuncular</a>
+                <a asp-controller="Stats" asp-action="Index">İstatistikler</a>
+                <a asp-controller="Tickets" asp-action="Index">Biletler</a>
+                <a asp-controller="Tickets" asp-action="Register">Kayıt Ol</a>
             </div>
         </div>
     </footer>
@@ -107,7 +112,7 @@
             btn.addEventListener("click", function () {
                 const open = menu.classList.toggle("is-open");
                 btn.setAttribute("aria-expanded", open ? "true" : "false");
-                btn.textContent = open ? "Close" : "Menu";
+                btn.textContent = open ? "Kapat" : "Menü";
             });
         })();
     </script>

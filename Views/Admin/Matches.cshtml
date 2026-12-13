@@ -1,25 +1,27 @@
 @model ChampionsLeague.Models.AdminMatchesViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Admin — Matches & Results";
+    ViewData["Title"] = "Yönetim — Maçlar ve Sonuçlar";
+    var tr = new CultureInfo("tr-TR");
 }
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Matches &amp; Results</h1>
-        <p class="page-subtitle">@Model.Matches.Count scheduled and completed matches</p>
+        <h1 class="page-title">Maçlar ve Sonuçlar</h1>
+        <p class="page-subtitle">@Model.Matches.Count planlanan ve tamamlanan maç</p>
     </div>
     <div class="d-flex gap-2">
         @if (Model.Stages.Count == 0)
         {
             <form method="post" asp-action="SeedStages">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-secondary btn-sm">Ensure 4 Stages First</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Önce 4 Aşamayı Oluştur</button>
             </form>
         }
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#scheduleMatchModal">
             <svg class="icon icon-sm"><use href="#icon-plus" /></svg>
-            Schedule Match
+            Maç Planla
         </button>
     </div>
 </div>
@@ -31,23 +33,23 @@
             <input type="search"
                    class="form-control form-control-sm"
                    style="max-width: 340px;"
-                   placeholder="Search match, team, stage, or stadium..."
+                   placeholder="Maç, takım, aşama veya stadyum ara..."
                    data-filter-target="#adminMatchesSurface"
                    data-filter-item="tbody tr"
                    data-filter-count="#matchesSearchCount"
-                   aria-label="Search matches" />
-            <span class="small text-muted tabular" id="matchesSearchCount">@Model.Matches.Count shown</span>
+                   aria-label="Maçlarda ara" />
+            <span class="small text-muted tabular" id="matchesSearchCount">@Model.Matches.Count kayıt</span>
         </div>
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Season / Stage</th>
-                        <th>Fixture</th>
-                        <th class="text-center">Result</th>
-                        <th>Stadium</th>
-                        <th class="text-end">Actions</th>
+                        <th>Tarih</th>
+                        <th>Sezon / Aşama</th>
+                        <th>Karşılaşma</th>
+                        <th class="text-center">Sonuç</th>
+                        <th>Stadyum</th>
+                        <th class="text-end">İşlemler</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -55,14 +57,14 @@
                     {
                         <tr>
                             <td class="tabular small text-muted text-nowrap">
-                                <div>@m.MatchDatetime.ToString("dd MMM yyyy")</div>
+                                <div>@m.MatchDatetime.ToString("dd MMM yyyy", tr)</div>
                                 <div>@m.MatchDatetime.ToString("HH:mm")</div>
                             </td>
                             <td>
                                 <span class="status-pill pill-neutral">@m.StageName</span>
                                 <div class="small text-muted mt-1 tabular">@m.SeasonName</div>
                             </td>
-                            <td class="fw-semibold">@m.HomeTeamName <span class="text-muted fw-normal mx-1">vs</span> @m.AwayTeamName</td>
+                            <td class="fw-semibold">@m.HomeTeamName <span class="text-muted fw-normal mx-1">-</span> @m.AwayTeamName</td>
                             <td class="text-center">
                                 @if (m.IsPlayed)
                                 {
@@ -70,16 +72,16 @@
                                 }
                                 else
                                 {
-                                    <span class="status-pill pill-warning">Upcoming</span>
+                                    <span class="status-pill pill-warning">Yaklaşan</span>
                                 }
                             </td>
                             <td class="small text-muted">@m.StadiumName</td>
                             <td class="text-end text-nowrap">
-                                <a asp-action="MatchManage" asp-route-id="@m.MatchNo" class="btn btn-sm btn-primary">Manage Result &amp; Goals</a>
-                                <form method="post" asp-action="DeleteMatch" class="d-inline ms-1" onsubmit="return confirm('Delete match #@m.MatchNo?');">
+                                <a asp-action="MatchManage" asp-route-id="@m.MatchNo" class="btn btn-sm btn-primary">Sonuç ve Golleri Yönet</a>
+                                <form method="post" asp-action="DeleteMatch" class="d-inline ms-1" onsubmit="return confirm('#@m.MatchNo numaralı maç silinsin mi?');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="matchNo" value="@m.MatchNo" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete match">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Maçı sil">
                                         <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                     </button>
                                 </form>
@@ -93,7 +95,7 @@
     else
     {
         <div class="empty-state">
-            No matches scheduled yet. Click <strong>Schedule Match</strong> to add one.
+            Henüz planlanmış maç yok. Eklemek için <strong>Maç Planla</strong> düğmesine tıklayın.
         </div>
     }
 </div>
@@ -104,19 +106,19 @@
             <form method="post" asp-action="CreateMatch">
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
-                    <h5 class="modal-title fw-semibold">Schedule Match</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title fw-semibold">Maç Planla</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Season</label>
+                            <label class="form-label">Sezon</label>
                             <select name="seasonNo" class="form-select" required>
                                 @foreach (var s in Model.Seasons) { <option value="@s.SeasonNo">@s.SeasonName</option> }
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Stage</label>
+                            <label class="form-label">Aşama</label>
                             <select name="stageNo" class="form-select" required>
                                 @foreach (var st in Model.Stages) { <option value="@st.Id">@st.Name</option> }
                             </select>
@@ -125,42 +127,42 @@
                             var firstHomeTeam = Model.Teams.FirstOrDefault();
                         }
                         <div class="col-md-6">
-                            <label class="form-label">Home Team</label>
+                            <label class="form-label">Ev Sahibi Takım</label>
                             <select name="homeTeamNo" id="homeTeamSelect" class="form-select" required>
                                 @foreach (var t in Model.Teams) { <option value="@t.TeamNo" data-stadium="@t.StadiumNo">@t.TeamName</option> }
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Away Team</label>
+                            <label class="form-label">Deplasman Takımı</label>
                             <select name="awayTeamNo" class="form-select" required>
                                 @foreach (var t in Model.Teams) { <option value="@t.TeamNo">@t.TeamName</option> }
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Stadium (Home Team's Stadium)</label>
+                            <label class="form-label">Stadyum (Ev Sahibi Stadyumu)</label>
                             <select name="stadiumNo" id="matchStadiumSelect" class="form-select" required>
                                 @foreach (var std in Model.Stadiums)
                                 {
                                     <option value="@std.StadiumNo" selected="@(firstHomeTeam != null && std.StadiumNo == firstHomeTeam.StadiumNo)">@std.StadiumName</option>
                                 }
                             </select>
-                            <div class="form-text">Automatically matches the selected home team's stadium.</div>
+                            <div class="form-text">Seçilen ev sahibi takımın stadyumuyla otomatik eşleşir.</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Kickoff Date &amp; Time</label>
+                            <label class="form-label">Başlama Tarihi ve Saati</label>
                             <input type="datetime-local" name="matchDatetime" class="form-control tabular" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
                         </div>
                         <div class="col-12">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="isPlayed" value="true" id="isPlayedChk" />
-                                <label class="form-check-label small" for="isPlayedChk">Mark match as already completed</label>
+                                <label class="form-check-label small" for="isPlayedChk">Maçı tamamlandı olarak işaretle</label>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create Match</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Maç Oluştur</button>
                 </div>
             </form>
         </div>

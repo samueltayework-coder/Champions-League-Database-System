@@ -38,13 +38,13 @@ public class AdminController : Controller
         if (string.Equals(username?.Trim(), expectedUser, StringComparison.OrdinalIgnoreCase) && password == expectedPass)
         {
             HttpContext.Session.SetString(AdminAuthorizeAttribute.SessionKey, "true");
-            TempData["Success"] = "Signed in to Admin Console.";
+            TempData["Success"] = "Yönetim paneline giriş yapıldı.";
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
             return RedirectToAction(nameof(Index));
         }
 
-        TempData["Error"] = "Invalid admin username or password.";
+        TempData["Error"] = "Geçersiz yönetici kullanıcı adı veya şifre.";
         ViewBag.ReturnUrl = returnUrl;
         return View();
     }
@@ -54,7 +54,7 @@ public class AdminController : Controller
     public IActionResult Logout()
     {
         HttpContext.Session.Remove(AdminAuthorizeAttribute.SessionKey);
-        TempData["Success"] = "Signed out of Admin Console.";
+        TempData["Success"] = "Yönetim panelinden çıkış yapıldı.";
         return RedirectToAction("Index", "Home");
     }
 
@@ -473,7 +473,7 @@ public class AdminController : Controller
             if (seasonNo.Value == 0)
             {
                 model.SelectedSeasonNo = 0;
-                model.SelectedSeasonName = "All Registered Clubs";
+                model.SelectedSeasonName = "Tüm Kayıtlı Kulüpler";
 
                 const string allTeamsSql = """
                     SELECT T."team_no", T."team_name", T."stadium_no", S."stadium_name", S."capacity",
@@ -599,7 +599,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("country", countryNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Team '{teamName}' added successfully.";
+            TempData["Success"] = $"'{teamName}' takımı başarıyla eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -630,7 +630,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("country", countryNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Team '{teamName}' updated successfully.";
+            TempData["Success"] = $"'{teamName}' takımı başarıyla güncellendi.";
         }
         catch (PostgresException ex)
         {
@@ -654,7 +654,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("id", teamNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Team #{teamNo} removed successfully.";
+            TempData["Success"] = $"#{teamNo} numaralı takım başarıyla silindi.";
         }
         catch (PostgresException ex)
         {
@@ -683,7 +683,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("country", countryNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Stadium '{stadiumName}' added.";
+            TempData["Success"] = $"'{stadiumName}' stadyumu eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -707,7 +707,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("id", stadiumNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Stadium #{stadiumNo} removed.";
+            TempData["Success"] = $"#{stadiumNo} numaralı stadyum silindi.";
         }
         catch (PostgresException ex)
         {
@@ -892,7 +892,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"{firstName} {lastName} (#{shirtNumber}) created and added to squad.";
+            TempData["Success"] = $"{firstName} {lastName} (#{shirtNumber}) oluşturuldu ve kadroya eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -920,7 +920,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("num", shirtNumber);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Player assigned to squad with shirt #{shirtNumber}.";
+            TempData["Success"] = $"Oyuncu #{shirtNumber} forma numarasıyla kadroya atandı.";
         }
         catch (PostgresException ex)
         {
@@ -948,7 +948,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("p", personNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Player removed from squad.";
+            TempData["Success"] = "Oyuncu kadrodan çıkarıldı.";
         }
         catch (PostgresException ex)
         {
@@ -1140,7 +1140,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("name", seasonName.Trim());
             var newId = Convert.ToInt32(await cmd.ExecuteScalarAsync());
 
-            TempData["Success"] = $"Season '{seasonName}' created.";
+            TempData["Success"] = $"'{seasonName}' sezonu oluşturuldu.";
             return RedirectToAction(nameof(Seasons), new { seasonNo = newId });
         }
         catch (PostgresException ex)
@@ -1166,8 +1166,8 @@ public class AdminController : Controller
             await cmd.ExecuteNonQueryAsync();
 
             TempData["Success"] = finalize
-                ? "Season finalized and locked. Unlock the season first to make any changes."
-                : "Season unlocked. You can now modify clubs, squads, and matches.";
+                ? "Sezon kesinleştirildi ve kilitlendi. Değişiklik yapmak için önce sezon kilidini açın."
+                : "Sezon kilidi açıldı. Artık kulüp, kadro ve maçlarda değişiklik yapabilirsiniz.";
         }
         catch (PostgresException ex)
         {
@@ -1191,7 +1191,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("t", teamNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Team registered in season.";
+            TempData["Success"] = "Takım sezona kaydedildi.";
         }
         catch (PostgresException ex)
         {
@@ -1225,7 +1225,7 @@ public class AdminController : Controller
             {
                 if (string.IsNullOrWhiteSpace(newStadiumName))
                 {
-                    TempData["Error"] = "Please select an existing stadium or enter a new stadium name.";
+                    TempData["Error"] = "Lütfen mevcut bir stadyum seçin veya yeni bir stadyum adı girin.";
                     return RedirectToAction(nameof(Seasons), new { seasonNo });
                 }
 
@@ -1264,7 +1264,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"New club '{teamName.Trim()}' created and registered in the season.";
+            TempData["Success"] = $"Yeni kulüp '{teamName.Trim()}' oluşturuldu ve sezona kaydedildi.";
         }
         catch (PostgresException ex)
         {
@@ -1288,7 +1288,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("t", teamNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Team removed from season.";
+            TempData["Success"] = "Takım sezondan çıkarıldı.";
         }
         catch (PostgresException ex)
         {
@@ -1314,7 +1314,7 @@ public class AdminController : Controller
                 cmd.Parameters.AddWithValue("name", st);
                 await cmd.ExecuteNonQueryAsync();
             }
-            TempData["Success"] = "All 4 official UEFA stages ensured (Qualifying Round, League Phase, Knockout, Final).";
+            TempData["Success"] = "4 resmi UEFA aşaması oluşturuldu.";
         }
         catch (PostgresException ex)
         {
@@ -1584,7 +1584,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Player {firstName} {lastName} created.";
+            TempData["Success"] = $"{firstName} {lastName} oyuncusu oluşturuldu.";
         }
         catch (PostgresException ex)
         {
@@ -1631,7 +1631,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Player {firstName} {lastName} updated.";
+            TempData["Success"] = $"{firstName} {lastName} oyuncusu güncellendi.";
         }
         catch (PostgresException ex)
         {
@@ -1660,7 +1660,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("num", shirtNumber);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Player assigned to squad with shirt #{shirtNumber}.";
+            TempData["Success"] = $"Oyuncu #{shirtNumber} forma numarasıyla kadroya atandı.";
         }
         catch (PostgresException ex)
         {
@@ -1685,7 +1685,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("p", personNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Player removed from season squad.";
+            TempData["Success"] = "Oyuncu sezon kadrosundan çıkarıldı.";
         }
         catch (PostgresException ex)
         {
@@ -1715,7 +1715,7 @@ public class AdminController : Controller
                 await cmd.ExecuteNonQueryAsync();
             }
             await tx.CommitAsync();
-            TempData["Success"] = $"Player #{personNo} deleted.";
+            TempData["Success"] = $"#{personNo} numaralı oyuncu silindi.";
         }
         catch (PostgresException ex)
         {
@@ -1762,7 +1762,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Coach {firstName} {lastName} added.";
+            TempData["Success"] = $"{firstName} {lastName} antrenör olarak eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -1792,7 +1792,7 @@ public class AdminController : Controller
                 await cmd.ExecuteNonQueryAsync();
             }
             await tx.CommitAsync();
-            TempData["Success"] = "Coach removed.";
+            TempData["Success"] = "Antrenör silindi.";
         }
         catch (PostgresException ex)
         {
@@ -1838,7 +1838,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = $"Referee {firstName} {lastName} added.";
+            TempData["Success"] = $"{firstName} {lastName} hakem olarak eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -1868,7 +1868,7 @@ public class AdminController : Controller
                 await cmd.ExecuteNonQueryAsync();
             }
             await tx.CommitAsync();
-            TempData["Success"] = "Referee removed.";
+            TempData["Success"] = "Hakem silindi.";
         }
         catch (PostgresException ex)
         {
@@ -1986,7 +1986,7 @@ public class AdminController : Controller
 
             await EnsureDefaultStartingLineupAsync(connection, matchNo, seasonNo, homeTeamNo, awayTeamNo);
 
-            TempData["Success"] = $"Match #{matchNo} created with default starting lineups loaded! You can now edit lineups, goals, cards, and officials.";
+            TempData["Success"] = $"#{matchNo} numaralı maç varsayılan ilk 11 kadrolarıyla oluşturuldu!";
             return RedirectToAction(nameof(MatchManage), new { id = matchNo });
         }
         catch (PostgresException ex)
@@ -2010,7 +2010,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("id", matchNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Match #{matchNo} deleted.";
+            TempData["Success"] = $"#{matchNo} numaralı maç silindi.";
         }
         catch (PostgresException ex)
         {
@@ -2282,7 +2282,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("id", matchNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = isPlayed ? "Match marked as PLAYED (Full Time result finalized)." : "Match set back to UPCOMING.";
+            TempData["Success"] = isPlayed ? "Maç tamamlandı olarak işaretlendi." : "Maç tekrar yaklaşan durumuna alındı.";
         }
         catch (PostgresException ex)
         {
@@ -2313,7 +2313,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("t", teamNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Player added to match lineup.";
+            TempData["Success"] = "Oyuncu maç kadrosuna eklendi.";
         }
         catch (PostgresException ex)
         {
@@ -2392,7 +2392,7 @@ public class AdminController : Controller
                 cmd.Parameters.AddWithValue("old", oldPersonNo);
                 await cmd.ExecuteNonQueryAsync();
 
-                TempData["Success"] = "Lineup player updated.";
+                TempData["Success"] = "Kadro oyuncusu güncellendi.";
             }
             else
             {
@@ -2407,7 +2407,7 @@ public class AdminController : Controller
                     chk.Parameters.AddWithValue("old", oldPersonNo);
                     if (Convert.ToInt64(await chk.ExecuteScalarAsync()) > 0)
                     {
-                        TempData["Error"] = "Cannot replace a player who already has recorded goals, assists, or cards in this match. Delete those match events first.";
+                        TempData["Error"] = "Bu maçta kayıtlı golü, asisti veya kartı olan bir oyuncu değiştirilemez. Önce ilgili maç olaylarını silin.";
                         return RedirectToAction(nameof(MatchManage), new { id = matchNo });
                     }
                 }
@@ -2425,7 +2425,7 @@ public class AdminController : Controller
                 cmd.Parameters.AddWithValue("old", oldPersonNo);
                 await cmd.ExecuteNonQueryAsync();
 
-                TempData["Success"] = "Lineup player replaced successfully.";
+                TempData["Success"] = "Kadro oyuncusu başarıyla değiştirildi.";
             }
         }
         catch (PostgresException ex)
@@ -2471,8 +2471,8 @@ public class AdminController : Controller
             int inserted = await cmd.ExecuteNonQueryAsync();
 
             TempData["Success"] = inserted > 0
-                ? $"Loaded {inserted} default starting XI player(s) into the match lineup."
-                : "Default starting XI players are already in the lineup.";
+                ? $"Varsayılan ilk 11 için {inserted} oyuncu maç kadrosuna yüklendi."
+                : "Varsayılan ilk 11 oyuncuları zaten maç kadrosunda yer alıyor.";
         }
         catch (PostgresException ex)
         {
@@ -2496,7 +2496,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("p", personNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Player removed from lineup.";
+            TempData["Success"] = "Oyuncu maç kadrosundan çıkarıldı.";
         }
         catch (PostgresException ex)
         {
@@ -2529,7 +2529,7 @@ public class AdminController : Controller
                 await using var r = await cmd.ExecuteReaderAsync();
                 if (!await r.ReadAsync())
                 {
-                    TempData["Error"] = "Selected scorer is not in the match lineup.";
+                    TempData["Error"] = "Seçilen golcü maç kadrosunda bulunmuyor.";
                     return RedirectToAction(nameof(MatchManage), new { id = matchNo });
                 }
                 homeTeamNo = r.GetInt32(0);
@@ -2542,7 +2542,7 @@ public class AdminController : Controller
 
             if (!isNormalGoal && assistPersonNo.HasValue && assistPersonNo.Value > 0)
             {
-                TempData["Error"] = $"Assists are only allowed for Normal goals (not {goalType}).";
+                TempData["Error"] = "Asist yalnızca Normal goller için eklenebilir.";
                 return RedirectToAction(nameof(MatchManage), new { id = matchNo });
             }
 
@@ -2571,7 +2571,7 @@ public class AdminController : Controller
             await SyncMatchPlayerGoalAssistCounts(connection, tx, matchNo);
             await tx.CommitAsync();
 
-            TempData["Success"] = $"Goal recorded at {goalMinute}' ({goalType}) and player match stats synced!";
+            TempData["Success"] = $"{goalMinute}. dakikada gol kaydedildi ve oyuncu istatistikleri güncellendi.";
         }
         catch (PostgresException ex)
         {
@@ -2601,7 +2601,7 @@ public class AdminController : Controller
             await SyncMatchPlayerGoalAssistCounts(connection, tx, matchNo);
             await tx.CommitAsync();
 
-            TempData["Success"] = "Goal deleted and player stats recalculated.";
+            TempData["Success"] = "Gol silindi ve oyuncu istatistikleri yeniden hesaplandı.";
         }
         catch (PostgresException ex)
         {
@@ -2653,7 +2653,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("type", cardType);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"{cardType} card recorded at {cardMinute}'.";
+            TempData["Success"] = $"{cardMinute}. dakikada {(cardType == "Red" ? "Kırmızı" : "Sarı")} kart kaydedildi.";
         }
         catch (PostgresException ex)
         {
@@ -2677,7 +2677,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("m", matchNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Card deleted.";
+            TempData["Success"] = "Kart silindi.";
         }
         catch (PostgresException ex)
         {
@@ -2707,7 +2707,7 @@ public class AdminController : Controller
                 chkRole.Parameters.AddWithValue("role", normalizedRole);
                 if (Convert.ToInt64(await chkRole.ExecuteScalarAsync()) > 0)
                 {
-                    TempData["Error"] = $"A referee is already assigned as '{normalizedRole}' for this match. Remove the current official before reassigning.";
+                    TempData["Error"] = "Bu maçta bu hakem görevine zaten bir hakem atanmış. Yeniden atamak için mevcut hakemi çıkarın.";
                     return RedirectToAction(nameof(MatchManage), new { id = matchNo });
                 }
             }
@@ -2722,7 +2722,7 @@ public class AdminController : Controller
                 chkRef.Parameters.AddWithValue("p", personNo);
                 if (Convert.ToInt64(await chkRef.ExecuteScalarAsync()) > 0)
                 {
-                    TempData["Error"] = "This referee is already assigned to another position in this match.";
+                    TempData["Error"] = "Bu hakem bu maçta başka bir göreve zaten atanmış.";
                     return RedirectToAction(nameof(MatchManage), new { id = matchNo });
                 }
             }
@@ -2737,7 +2737,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("role", normalizedRole);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = $"Referee assigned as {normalizedRole}.";
+            TempData["Success"] = "Hakem maça atandı.";
         }
         catch (PostgresException ex)
         {
@@ -2761,7 +2761,7 @@ public class AdminController : Controller
             cmd.Parameters.AddWithValue("p", personNo);
             await cmd.ExecuteNonQueryAsync();
 
-            TempData["Success"] = "Referee unassigned from match.";
+            TempData["Success"] = "Hakem maçtan çıkarıldı.";
         }
         catch (PostgresException ex)
         {
@@ -2880,12 +2880,12 @@ public class AdminController : Controller
     {
         if (price < 0)
         {
-            TempData["Error"] = "Ticket price cannot be negative.";
+            TempData["Error"] = "Bilet fiyatı negatif olamaz.";
         }
         else
         {
             _priceService.SetPrice(matchNo, price);
-            TempData["Success"] = $"Official ticket price updated to €{price:N2}.";
+            TempData["Success"] = $"Resmi bilet fiyatı €{price:N2} olarak güncellendi.";
         }
 
         if (returnTo == "MatchManage")
@@ -2905,7 +2905,7 @@ public class AdminController : Controller
             await using var cmd = new NpgsqlCommand("""DELETE FROM "Ticket" WHERE "ticket_no" = @id;""", connection);
             cmd.Parameters.AddWithValue("id", ticketNo);
             await cmd.ExecuteNonQueryAsync();
-            TempData["Success"] = $"Ticket #{ticketNo} deleted.";
+            TempData["Success"] = $"#{ticketNo} numaralı bilet silindi.";
         }
         catch (PostgresException ex)
         {
@@ -2969,7 +2969,7 @@ public class AdminController : Controller
 
             if (teams.Count < 4)
             {
-                TempData["Error"] = "Need at least 4 teams registered in a season before seeding demo matches.";
+                TempData["Error"] = "Örnek maçlar eklenmeden önce sezonda en az 4 takım kayıtlı olmalıdır.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -2983,7 +2983,7 @@ public class AdminController : Controller
             if (existingMatches > 0)
             {
                 await tx.CommitAsync();
-                TempData["Success"] = "Stages ensured. Matches already exist for this season — skipped duplicate match seeding.";
+                TempData["Success"] = "Aşamalar doğrulandı. Bu sezon için maçlar zaten mevcut olduğundan tekrar eklenmedi.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -3209,7 +3209,7 @@ public class AdminController : Controller
             }
 
             await tx.CommitAsync();
-            TempData["Success"] = "Sample Champions League tournament data seeded successfully! Stages, players, coaches, referees, 6 matches, lineups, goals, cards, quotas, fans & tickets are ready to explore.";
+            TempData["Success"] = "Örnek Şampiyonlar Ligi turnuva verileri başarıyla eklendi!";
         }
         catch (PostgresException ex)
         {

@@ -1,41 +1,43 @@
 @model ChampionsLeague.Models.TeamDetailsViewModel
+@using System.Globalization
 
 @{
     ViewData["Title"] = Model.Team.TeamName;
+    var tr = new CultureInfo("tr-TR");
 }
 
 <div class="fan-breadcrumb">
-    <a asp-action="Index">Teams</a>
+    <a asp-action="Index">Takımlar</a>
     <span>/</span>
     <span>@Model.Team.TeamName</span>
 </div>
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">@Model.Team.CountryName &middot; @Model.Team.StadiumName (@Model.Team.StadiumCapacity.ToString("N0") seats)</span>
+        <span class="fan-kicker">@Model.Team.CountryName &middot; @Model.Team.StadiumName (@Model.Team.StadiumCapacity.ToString("N0") koltuk)</span>
         <h1 class="fan-page-title">@Model.Team.TeamName</h1>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" class="fan-btn fan-btn-primary">View squad</a>
-        <a asp-action="Index" class="fan-btn fan-btn-secondary">All teams</a>
+        <a asp-action="Squad" asp-route-id="@Model.Team.TeamNo" class="fan-btn fan-btn-primary">Kadroyu gör</a>
+        <a asp-action="Index" class="fan-btn fan-btn-secondary">Tüm takımlar</a>
     </div>
 </div>
 
 <section class="fan-section">
     <div class="row g-3">
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.TotalMatchesPlayed</div><div class="fan-kicker mt-1">Played</div></div></div>
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--win);">@Model.Wins</div><div class="fan-kicker mt-1">Wins</div></div></div>
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.Draws</div><div class="fan-kicker mt-1">Draws</div></div></div>
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--pop);">@Model.Losses</div><div class="fan-kicker mt-1">Losses</div></div></div>
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsScored</div><div class="fan-kicker mt-1">Goals for</div></div></div>
-        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsConceded</div><div class="fan-kicker mt-1">Conceded</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.TotalMatchesPlayed</div><div class="fan-kicker mt-1">Oynanan</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--win);">@Model.Wins</div><div class="fan-kicker mt-1">Galibiyet</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.Draws</div><div class="fan-kicker mt-1">Beraberlik</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big" style="color: var(--pop);">@Model.Losses</div><div class="fan-kicker mt-1">Mağlubiyet</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsScored</div><div class="fan-kicker mt-1">Atılan Gol</div></div></div>
+        <div class="col-6 col-md-2"><div class="fan-card fan-card-body text-center"><div class="fan-score-big">@Model.GoalsConceded</div><div class="fan-kicker mt-1">Yenilen Gol</div></div></div>
     </div>
 </section>
 
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="fan-card fan-card-body mb-4">
-            <h2 class="fan-entity-title pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">Coaching staff</h2>
+            <h2 class="fan-entity-title pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">Teknik Kadro</h2>
             @if (Model.Coaches.Count > 0)
             {
                 foreach (var c in Model.Coaches)
@@ -51,12 +53,12 @@
             }
             else
             {
-                <div class="py-3" style="color: var(--muted);">No coaching staff listed yet.</div>
+                <div class="py-3" style="color: var(--muted);">Henüz teknik ekip kaydı bulunmuyor.</div>
             }
         </div>
 
         <div class="fan-card fan-card-body">
-            <h2 class="fan-entity-title pb-3 mb-3" style="border-bottom: 2px solid var(--brand);">Seasons</h2>
+            <h2 class="fan-entity-title pb-3 mb-3" style="border-bottom: 2px solid var(--brand);">Sezonlar</h2>
             @if (Model.Seasons.Count > 0)
             {
                 <div class="d-flex flex-wrap gap-2">
@@ -70,13 +72,13 @@
             }
             else
             {
-                <div style="color: var(--muted);">Not registered in any season yet.</div>
+                <div style="color: var(--muted);">Henüz hiçbir sezona kayıtlı değil.</div>
             }
         </div>
     </div>
 
     <div class="col-lg-7">
-        <h2 class="fan-section-title mb-3">Club fixtures</h2>
+        <h2 class="fan-section-title mb-3">Kulüp Maçları</h2>
         @if (Model.RecentMatches.Count > 0)
         {
             <div class="d-flex flex-column gap-3">
@@ -85,7 +87,7 @@
                     <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-match-card" style="color: inherit;">
                         <div class="fan-match-top">
                             <span>@m.SeasonName &middot; @m.StageName</span>
-                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
+                            <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy", tr)</span>
                         </div>
                         <div class="fan-match-body">
                             <span class="fan-match-team fan-match-team-home">@m.HomeTeamName</span>
@@ -93,7 +95,7 @@
                                 @if (m.IsPlayed)
                                 {
                                     <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
-                                    <span class="fan-ft-badge">FT</span>
+                                    <span class="fan-ft-badge">MS</span>
                                 }
                                 else
                                 {
@@ -108,7 +110,7 @@
         }
         else
         {
-            <div class="fan-empty">No matches scheduled for this club yet.</div>
+            <div class="fan-empty">Bu kulüp için henüz planlanmış maç bulunmuyor.</div>
         }
     </div>
 </div>

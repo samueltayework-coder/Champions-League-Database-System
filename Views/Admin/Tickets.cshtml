@@ -1,13 +1,15 @@
 @model ChampionsLeague.Models.AdminTicketsViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Admin — Fans & Tickets";
+    ViewData["Title"] = "Yönetim — Taraftarlar ve Biletler";
+    var tr = new CultureInfo("tr-TR");
 }
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Fans &amp; Tickets</h1>
-        <p class="page-subtitle">@Model.Tickets.Count issued tickets &middot; @Model.Fans.Count registered fans</p>
+        <h1 class="page-title">Taraftarlar ve Biletler</h1>
+        <p class="page-subtitle">@Model.Tickets.Count kesilen bilet &middot; @Model.Fans.Count kayıtlı taraftar</p>
     </div>
 </div>
 
@@ -15,9 +17,9 @@
     <div class="surface-header">
         <h2 class="surface-title">
             <svg class="icon"><use href="#icon-ticket" /></svg>
-            Upcoming Match Ticket Prices
+            Yaklaşan Maç Bilet Fiyatları
         </h2>
-        <span class="status-pill pill-info tabular">@Model.Matches.Count upcoming matches</span>
+        <span class="status-pill pill-info tabular">@Model.Matches.Count yaklaşan maç</span>
     </div>
     @if (Model.Matches.Count > 0)
     {
@@ -25,10 +27,10 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Match</th>
-                        <th>Stage</th>
-                        <th>Kickoff</th>
-                        <th class="text-end">Official Price (&euro;)</th>
+                        <th>Maç</th>
+                        <th>Aşama</th>
+                        <th>Başlama Saati</th>
+                        <th class="text-end">Resmi Fiyat (&euro;)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -37,13 +39,13 @@
                         <tr>
                             <td class="fw-semibold">@m.HomeTeamName</td>
                             <td><span class="status-pill pill-neutral">@m.StageName</span></td>
-                            <td class="tabular small text-muted">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm")</td>
+                            <td class="tabular small text-muted">@m.MatchDatetime.ToString("dd MMM yyyy, HH:mm", tr)</td>
                             <td class="text-end">
                                 <form method="post" asp-action="SetMatchTicketPrice" class="d-inline-flex align-items-center justify-content-end gap-2">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="matchNo" value="@m.MatchNo" />
                                     <input type="number" name="price" step="0.01" min="0" value="@m.TicketPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm tabular text-end" style="width: 110px;" required />
-                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
                                 </form>
                             </td>
                         </tr>
@@ -54,7 +56,7 @@
     }
     else
     {
-        <div class="empty-state">No upcoming matches scheduled.</div>
+        <div class="empty-state">Planlanmış yaklaşan maç bulunmuyor.</div>
     }
 </div>
 
@@ -62,7 +64,7 @@
     <div class="col-lg-7">
         <div class="surface" id="adminTicketsSurface">
             <div class="surface-header">
-                <h2 class="surface-title">Issued Tickets</h2>
+                <h2 class="surface-title">Satılan Biletler</h2>
                 <span class="status-pill pill-neutral tabular" id="ticketsSearchCount">@Model.Tickets.Count</span>
             </div>
             @if (Model.Tickets.Count > 0)
@@ -70,16 +72,16 @@
                 <div class="surface-body border-bottom py-2">
                     <input type="search"
                            class="form-control form-control-sm"
-                           placeholder="Search match, fan, email, or seat..."
+                           placeholder="Maç, taraftar, e-posta veya koltuk ara..."
                            data-filter-target="#adminTicketsSurface"
                            data-filter-item="tbody tr"
                            data-filter-count="#ticketsSearchCount"
-                           aria-label="Search issued tickets" />
+                           aria-label="Satılan biletlerde ara" />
                 </div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
-                            <tr><th>#</th><th>Match</th><th>Fan</th><th>Seat</th><th class="text-end">Price</th><th></th></tr>
+                            <tr><th>#</th><th>Maç</th><th>Taraftar</th><th>Koltuk</th><th class="text-end">Fiyat</th><th></th></tr>
                         </thead>
                         <tbody>
                             @foreach (var t in Model.Tickets)
@@ -88,7 +90,7 @@
                                     <td class="tabular text-muted">#@t.TicketNo</td>
                                     <td>
                                         <div class="fw-semibold">@t.MatchLabel</div>
-                                        <div class="small text-muted">@t.StadiumName &middot; @t.MatchDatetime.ToString("dd MMM yyyy")</div>
+                                        <div class="small text-muted">@t.StadiumName &middot; @t.MatchDatetime.ToString("dd MMM yyyy", tr)</div>
                                     </td>
                                     <td>
                                         <div>@t.FanName</div>
@@ -97,10 +99,10 @@
                                     <td><span class="status-pill pill-neutral tabular">@t.SeatNumber</span></td>
                                     <td class="text-end tabular fw-semibold">&euro;@t.Price.ToString("N2")</td>
                                     <td class="text-end">
-                                        <form method="post" asp-action="AdminDeleteTicket" class="d-inline" onsubmit="return confirm('Delete ticket #@t.TicketNo?');">
+                                        <form method="post" asp-action="AdminDeleteTicket" class="d-inline" onsubmit="return confirm('#@t.TicketNo numaralı bilet silinsin mi?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="ticketNo" value="@t.TicketNo" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Delete ticket">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Bileti sil">
                                                 <svg class="icon icon-sm"><use href="#icon-trash" /></svg>
                                             </button>
                                         </form>
@@ -113,7 +115,7 @@
             }
             else
             {
-                <div class="empty-state">No tickets issued yet.</div>
+                <div class="empty-state">Henüz satılmış bilet bulunmuyor.</div>
             }
         </div>
     </div>
@@ -121,7 +123,7 @@
     <div class="col-lg-5">
         <div class="surface" id="adminFansSurface">
             <div class="surface-header">
-                <h2 class="surface-title">Registered Fans</h2>
+                <h2 class="surface-title">Kayıtlı Taraftarlar</h2>
                 <span class="status-pill pill-neutral tabular" id="fansSearchCount">@Model.Fans.Count</span>
             </div>
             @if (Model.Fans.Count > 0)
@@ -129,15 +131,15 @@
                 <div class="surface-body border-bottom py-2">
                     <input type="search"
                            class="form-control form-control-sm"
-                           placeholder="Search fan name, email, or country..."
+                           placeholder="Taraftar adı, e-posta veya ülke ara..."
                            data-filter-target="#adminFansSurface"
                            data-filter-item="tbody tr"
                            data-filter-count="#fansSearchCount"
-                           aria-label="Search registered fans" />
+                           aria-label="Kayıtlı taraftarlarda ara" />
                 </div>
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead><tr><th>Fan</th><th>Email</th><th class="text-end">Tickets</th></tr></thead>
+                        <thead><tr><th>Taraftar</th><th>E-posta</th><th class="text-end">Bilet</th></tr></thead>
                         <tbody>
                             @foreach (var f in Model.Fans)
                             {
@@ -156,7 +158,7 @@
             }
             else
             {
-                <div class="empty-state">No fans registered yet.</div>
+                <div class="empty-state">Henüz kayıtlı taraftar bulunmuyor.</div>
             }
         </div>
     </div>

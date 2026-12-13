@@ -1,7 +1,7 @@
 @model List<ChampionsLeague.Models.CardLogRow>
 
 @{
-    ViewData["Title"] = "Disciplinary Cards";
+    ViewData["Title"] = "Disiplin Kartları";
     var seasons = ViewBag.Seasons as List<ChampionsLeague.Models.SeasonOption> ?? new();
     int? selectedSeason = ViewBag.SelectedSeasonNo;
     string? selectedType = ViewBag.SelectedCardType;
@@ -9,20 +9,20 @@
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">Disciplinary Log</span>
-        <h1 class="fan-page-title">Cards</h1>
-        <p class="fan-page-sub">Every yellow and red card shown on Champions Nights.</p>
+        <span class="fan-kicker">Disiplin Kayıtları</span>
+        <h1 class="fan-page-title">Kartlar</h1>
+        <p class="fan-page-sub">Şampiyonlar Ligi maçlarında gösterilen tüm sarı ve kırmızı kartlar.</p>
     </div>
-    <span class="fan-tag tabular">@Model.Count cards</span>
+    <span class="fan-tag tabular">@Model.Count kart</span>
 </div>
 
 <partial name="_StatsNav" />
 
 <form method="get" class="fan-filter-bar">
     <div class="fan-field" style="flex: 1 1 220px;">
-        <label class="fan-label">Season</label>
+        <label class="fan-label">Sezon</label>
         <select name="seasonNo" class="fan-select">
-            <option value="">All Seasons</option>
+            <option value="">Tüm Sezonlar</option>
             @foreach (var s in seasons)
             {
                 <option value="@s.SeasonNo" selected="@(selectedSeason == s.SeasonNo)">@s.SeasonName</option>
@@ -30,16 +30,16 @@
         </select>
     </div>
     <div class="fan-field" style="flex: 1 1 180px;">
-        <label class="fan-label">Card type</label>
+        <label class="fan-label">Kart türü</label>
         <select name="cardType" class="fan-select">
-            <option value="">All Cards</option>
-            <option value="Yellow" selected="@(selectedType == "Yellow")">Yellow</option>
-            <option value="Red" selected="@(selectedType == "Red")">Red</option>
+            <option value="">Tüm Kartlar</option>
+            <option value="Yellow" selected="@(selectedType == "Yellow")">Sarı</option>
+            <option value="Red" selected="@(selectedType == "Red")">Kırmızı</option>
         </select>
     </div>
     <div class="d-flex gap-2">
-        <button type="submit" class="fan-btn fan-btn-primary">Filter</button>
-        <a asp-action="Cards" class="fan-btn fan-btn-secondary">Reset</a>
+        <button type="submit" class="fan-btn fan-btn-primary">Filtrele</button>
+        <a asp-action="Cards" class="fan-btn fan-btn-secondary">Sıfırla</a>
     </div>
 </form>
 
@@ -51,21 +51,22 @@
                 <table class="fan-table">
                     <thead>
                         <tr>
-                            <th>Min</th>
-                            <th>Card</th>
-                            <th>Player</th>
-                            <th>Club</th>
-                            <th>Match</th>
-                            <th>Season</th>
+                            <th>Dk</th>
+                            <th>Kart</th>
+                            <th>Oyuncu</th>
+                            <th>Kulüp</th>
+                            <th>Maç</th>
+                            <th>Sezon</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var c in Model)
                         {
+                            var isRed = c.CardType == "Red";
                             <tr>
                                 <td class="tabular fw-bold" style="color: var(--brand);">@c.CardMinute'</td>
                                 <td>
-                                    <span class="fan-tag @(c.CardType == "Red" ? "fan-tag-pop" : "")">@c.CardType</span>
+                                    <span class="fan-tag @(isRed ? "fan-tag-pop" : "")">@(isRed ? "Kırmızı" : "Sarı")</span>
                                 </td>
                                 <td>
                                     <a asp-controller="Players" asp-action="Details" asp-route-id="@c.PersonNo" class="fw-bold" style="color: var(--ink);">@c.PlayerName</a>
@@ -84,6 +85,6 @@
     }
     else
     {
-        <div class="fan-empty">No disciplinary cards match these filters.</div>
+        <div class="fan-empty">Bu filtrelere uygun disiplin kartı bulunamadı.</div>
     }
 </section>

@@ -1,7 +1,9 @@
 @model ChampionsLeague.Models.HomeViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Champions Night";
+    ViewData["Title"] = "Ana Sayfa";
+    var tr = new CultureInfo("tr-TR");
     var nextBig = Model.FeaturedUpcomingMatch;
     var thisWeekMatches = Model.UpcomingFixtures
         .Concat(Model.RecentResults)
@@ -9,59 +11,59 @@
         .ToList();
 }
 
-<section class="fan-section" aria-label="Next match">
+<section class="fan-section" aria-label="Sıradaki maç">
     <div class="fan-poster">
         @if (nextBig != null)
         {
             <div class="fan-poster-kicker">
-                Next Matchday &middot; @Model.ActiveSeasonName &middot; @nextBig.StageName
+                Sıradaki Maç Günü &middot; @Model.ActiveSeasonName &middot; @nextBig.StageName
             </div>
             <div class="fan-poster-grid">
                 <div>
                     <h1 class="fan-poster-teams">
                         @nextBig.HomeTeamName
-                        <span class="fan-poster-vs">v</span>
+                        <span class="fan-poster-vs">-</span>
                         @nextBig.AwayTeamName
                     </h1>
                     <p class="fan-poster-meta">
-                        @nextBig.StadiumName &middot; @nextBig.MatchDatetime.ToString("dddd, dd MMMM yyyy")
+                        @nextBig.StadiumName &middot; @nextBig.MatchDatetime.ToString("dddd, dd MMMM yyyy", tr)
                     </p>
                     <div class="fan-poster-actions">
                         <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@nextBig.MatchNo" class="fan-btn fan-btn-primary">
-                            Get tickets &middot; &euro;@nextBig.TicketPrice.ToString("N0")
+                            Bilet Al &middot; &euro;@nextBig.TicketPrice.ToString("N0")
                         </a>
                         <a asp-controller="Matches" asp-action="Details" asp-route-id="@nextBig.MatchNo" class="fan-btn fan-btn-on-brand">
-                            Match preview
+                            Maç Önizleme
                         </a>
                         <a asp-controller="Standings" asp-action="Index" class="fan-btn fan-btn-on-brand">
-                            League table
+                            Tablo
                         </a>
                     </div>
                 </div>
 
                 <div class="fan-poster-kickoff-box">
                     <div class="fan-poster-kickoff-time">@nextBig.MatchDatetime.ToString("HH:mm")</div>
-                    <div class="fan-poster-kickoff-date">@nextBig.MatchDatetime.ToString("dd MMM yyyy")</div>
+                    <div class="fan-poster-kickoff-date">@nextBig.MatchDatetime.ToString("dd MMM yyyy", tr)</div>
                 </div>
             </div>
         }
         else
         {
-            <div class="fan-poster-kicker">UEFA Champions League &middot; @Model.ActiveSeasonName</div>
-            <h1 class="fan-poster-teams">@Model.ActiveSeasonName Matchday Programme</h1>
-            <p class="fan-poster-meta">Every fixture, scoreline, lineup, and race for the knockout rounds.</p>
+            <div class="fan-poster-kicker">UEFA Şampiyonlar Ligi &middot; @Model.ActiveSeasonName</div>
+            <h1 class="fan-poster-teams">@Model.ActiveSeasonName Maç Programı</h1>
+            <p class="fan-poster-meta">Tüm fikstür, canlı skorlar, kadrolar ve eleme turu yarışı.</p>
             <div class="fan-poster-actions">
-                <a asp-controller="Matches" asp-action="Index" class="fan-btn fan-btn-primary">See all matches</a>
-                <a asp-controller="Standings" asp-action="Index" class="fan-btn fan-btn-on-brand">League table</a>
+                <a asp-controller="Matches" asp-action="Index" class="fan-btn fan-btn-primary">Tüm Maçları Gör</a>
+                <a asp-controller="Standings" asp-action="Index" class="fan-btn fan-btn-on-brand">Tablo</a>
             </div>
         }
     </div>
 </section>
 
-<section class="fan-section" aria-label="This week">
+<section class="fan-section" aria-label="Bu hafta">
     <div class="fan-section-head">
-        <h2 class="fan-section-title">This week</h2>
-        <a asp-controller="Matches" asp-action="Index" class="fan-section-link">All matches</a>
+        <h2 class="fan-section-title">Bu Hafta</h2>
+        <a asp-controller="Matches" asp-action="Index" class="fan-section-link">Tüm maçlar</a>
     </div>
 
     @if (thisWeekMatches.Count > 0)
@@ -73,7 +75,7 @@
                 <div class="fan-match-card">
                     <div class="fan-match-top">
                         <span>@m.StageName</span>
-                        <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy")</span>
+                        <span class="tabular">@m.MatchDatetime.ToString("dd MMM yyyy", tr)</span>
                     </div>
 
                     <div class="fan-match-body">
@@ -85,7 +87,7 @@
                             @if (m.IsPlayed)
                             {
                                 <div class="fan-score-big">@m.HomeGoals &ndash; @m.AwayGoals</div>
-                                <span class="fan-ft-badge">FT</span>
+                                <span class="fan-ft-badge">MS</span>
                             }
                             else
                             {
@@ -101,10 +103,10 @@
                     <div class="fan-match-foot">
                         <span>@m.StadiumName</span>
                         <div class="d-flex gap-2">
-                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-secondary">Match centre</a>
+                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-secondary">Maç merkezi</a>
                             @if (canBook)
                             {
-                                <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">Tickets</a>
+                                <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@m.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">Biletler</a>
                             }
                         </div>
                     </div>
@@ -114,16 +116,16 @@
     }
     else
     {
-        <div class="fan-empty">No matches yet this season.</div>
+        <div class="fan-empty">Bu sezon henüz maç oynanmadı.</div>
     }
 </section>
 
-<section class="fan-section" aria-label="Top scorers">
+<section class="fan-section" aria-label="Gol krallığı">
     <div class="fan-section-head">
-        <h2 class="fan-section-title">Top scorers</h2>
+        <h2 class="fan-section-title">Gol Krallığı</h2>
         <div class="d-flex gap-4">
-            <a asp-controller="Standings" asp-action="Index" class="fan-section-link">League table</a>
-            <a asp-controller="Stats" asp-action="Index" class="fan-section-link">Full stats</a>
+            <a asp-controller="Standings" asp-action="Index" class="fan-section-link">Tablo</a>
+            <a asp-controller="Stats" asp-action="Index" class="fan-section-link">Tüm istatistikler</a>
         </div>
     </div>
 
@@ -142,13 +144,13 @@
                         <div class="fan-entity-title" style="font-size: 22px;">@p.PlayerName</div>
                         <div class="fan-entity-meta">@p.TeamName</div>
                     </div>
-                    <div class="fan-kicker">Goals</div>
+                    <div class="fan-kicker">Gol</div>
                 </a>
             }
         </div>
     }
     else
     {
-        <div class="fan-empty">No goals scored yet this season.</div>
+        <div class="fan-empty">Bu sezon henüz gol atılmadı.</div>
     }
 </section>

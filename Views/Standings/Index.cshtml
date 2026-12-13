@@ -1,20 +1,20 @@
 @model ChampionsLeague.Models.StandingsPageViewModel
 
 @{
-    ViewData["Title"] = "Table";
+    ViewData["Title"] = "Tablo";
 }
 
 <div class="fan-page-header">
     <div>
-        <span class="fan-kicker">UEFA Champions League @Model.SeasonName</span>
-        <h1 class="fan-page-title">League Phase Table</h1>
-        <p class="fan-page-sub">Live club rankings, goal difference, and recent form.</p>
+        <span class="fan-kicker">UEFA Şampiyonlar Ligi @Model.SeasonName</span>
+        <h1 class="fan-page-title">Lig Aşaması Tablosu</h1>
+        <p class="fan-page-sub">Güncel kulüp sıralaması, averaj ve son maç formu.</p>
     </div>
 
     @if (Model.Seasons.Count > 1)
     {
         <form method="get">
-            <select name="seasonNo" class="fan-select" onchange="this.form.submit()" aria-label="Select season">
+            <select name="seasonNo" class="fan-select" onchange="this.form.submit()" aria-label="Sezon seçin">
                 @foreach (var s in Model.Seasons)
                 {
                     <option value="@s.SeasonNo" selected="@(s.SeasonNo == Model.SelectedSeasonNo)">@s.SeasonName</option>
@@ -32,16 +32,16 @@
                 <table class="fan-table">
                     <thead>
                         <tr>
-                            <th style="width: 56px;">Pos</th>
-                            <th>Club</th>
+                            <th style="width: 56px;">Sıra</th>
+                            <th>Kulüp</th>
+                            <th class="text-end">O</th>
+                            <th class="text-end">G</th>
+                            <th class="text-end">B</th>
+                            <th class="text-end">M</th>
+                            <th class="text-end">AG</th>
+                            <th class="text-end">YG</th>
+                            <th class="text-end">AV</th>
                             <th class="text-end">P</th>
-                            <th class="text-end">W</th>
-                            <th class="text-end">D</th>
-                            <th class="text-end">L</th>
-                            <th class="text-end">GF</th>
-                            <th class="text-end">GA</th>
-                            <th class="text-end">GD</th>
-                            <th class="text-end">Pts</th>
                             <th class="text-end">Form</th>
                         </tr>
                     </thead>
@@ -68,7 +68,8 @@
                                     @foreach (var f in row.Form)
                                     {
                                         var fc = f == "W" ? "fan-form-w" : (f == "D" ? "fan-form-d" : "fan-form-l");
-                                        <span class="fan-form-dot @fc">@f</span>
+                                        var fl = f == "W" ? "G" : (f == "D" ? "B" : "M");
+                                        <span class="fan-form-dot @fc">@fl</span>
                                     }
                                 </td>
                             </tr>
@@ -82,20 +83,20 @@
         <div class="fan-zone-legend">
             <div class="fan-zone-legend-item">
                 <span class="fan-zone-swatch fan-zone-swatch-r16"></span>
-                <span>1&ndash;8: Round of 16</span>
+                <span>1&ndash;8: Son 16 Turu</span>
             </div>
             <div class="fan-zone-legend-item">
                 <span class="fan-zone-swatch fan-zone-swatch-playoff"></span>
-                <span>9&ndash;24: Knockout Phase Play-offs</span>
+                <span>9&ndash;24: Eleme Aşaması Play-off</span>
             </div>
             <div class="fan-zone-legend-item">
                 <span class="fan-zone-swatch fan-zone-swatch-elim"></span>
-                <span>25&ndash;36: Eliminated</span>
+                <span>25&ndash;36: Elendi</span>
             </div>
         </div>
     }
     else
     {
-        <div class="fan-empty">No standings yet for this season.</div>
+        <div class="fan-empty">Bu sezon için henüz puan durumu oluşmadı.</div>
     }
 </section>

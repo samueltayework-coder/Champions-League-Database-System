@@ -116,6 +116,7 @@ a:hover {
   height: 64px;
   font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
   color: rgba(255, 255, 255, 0.85) !important;
   border-bottom: 3px solid transparent;
   padding: 0 2px;

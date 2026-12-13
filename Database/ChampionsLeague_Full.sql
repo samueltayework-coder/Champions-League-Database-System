@@ -100,6 +100,34 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public."checkMatchTeamsInSeason"() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public."SeasonTeam"
+        WHERE "season_no" = NEW."season_no"
+          AND "team_no" = NEW."home_team_no"
+    ) THEN
+        RAISE EXCEPTION 'Home team (team_no = %) is not registered in season %.',
+            NEW."home_team_no", NEW."season_no";
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public."SeasonTeam"
+        WHERE "season_no" = NEW."season_no"
+          AND "team_no" = NEW."away_team_no"
+    ) THEN
+        RAISE EXCEPTION 'Away team (team_no = %) is not registered in season %.',
+            NEW."away_team_no", NEW."season_no";
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
 CREATE FUNCTION public."checkPersonHasSubtype"() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -229,19 +257,22 @@ CREATE FUNCTION public."checkSeasonTeamLimit"() RETURNS trigger
 DECLARE
     team_count INTEGER;
 BEGIN
+    PERFORM 1
+    FROM public."Season"
+    WHERE "season_no" = NEW."season_no"
+    FOR UPDATE;
+
     SELECT COUNT(*)
     INTO team_count
-    FROM "SeasonTeam"
+    FROM public."SeasonTeam"
     WHERE "season_no" = NEW."season_no";
 
-    IF TG_OP = 'UPDATE'
-       AND OLD."season_no" = NEW."season_no" THEN
+    IF TG_OP = 'UPDATE' AND OLD."season_no" = NEW."season_no" THEN
         team_count := team_count - 1;
     END IF;
 
     IF team_count >= 36 THEN
-        RAISE EXCEPTION
-            'A season cannot have more than 36 teams.';
+        RAISE EXCEPTION 'A season cannot have more than 36 teams.';
     END IF;
 
     RETURN NEW;
@@ -351,16 +382,27 @@ CREATE FUNCTION public."checkUniqueMatchRefereeRole"() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM public."MatchReferee" MR
-        WHERE MR."match_no" = NEW."match_no"
-          AND LOWER(TRIM(MR."referee_role")) = LOWER(TRIM(NEW."referee_role"))
-          AND (TG_OP = 'INSERT' OR MR."person_no" <> OLD."person_no")
-    ) THEN
-        RAISE EXCEPTION 'A referee is already assigned as % for match %.',
-            NEW."referee_role",
-            NEW."match_no";
+    IF TG_OP = 'INSERT' THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public."MatchReferee" MR
+            WHERE MR."match_no" = NEW."match_no"
+              AND LOWER(TRIM(MR."referee_role")) = LOWER(TRIM(NEW."referee_role"))
+        ) THEN
+            RAISE EXCEPTION 'A referee is already assigned as % for match %.',
+                NEW."referee_role", NEW."match_no";
+        END IF;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public."MatchReferee" MR
+            WHERE MR."match_no" = NEW."match_no"
+              AND LOWER(TRIM(MR."referee_role")) = LOWER(TRIM(NEW."referee_role"))
+              AND MR."person_no" <> OLD."person_no"
+        ) THEN
+            RAISE EXCEPTION 'A referee is already assigned as % for match %.',
+                NEW."referee_role", NEW."match_no";
+        END IF;
     END IF;
 
     RETURN NEW;
@@ -591,7 +633,8 @@ CREATE TABLE public."MatchPlayer" (
 CREATE TABLE public."MatchReferee" (
     match_no integer NOT NULL,
     person_no integer NOT NULL,
-    referee_role character varying(30) NOT NULL
+    referee_role character varying(30) NOT NULL,
+    CONSTRAINT "matchRefereeRoleCheck" CHECK (((referee_role)::text = ANY ((ARRAY['Main Referee'::character varying, 'Assistant Referee 1'::character varying, 'Assistant Referee 2'::character varying, 'Fourth Official'::character varying, 'VAR'::character varying])::text[])))
 );
 
 CREATE SEQUENCE public."Match_match_no_seq"
@@ -610,7 +653,8 @@ CREATE TABLE public."Person" (
     last_name character varying(50) NOT NULL,
     date_of_birth date,
     person_type character varying(20) NOT NULL,
-    nationality_no integer NOT NULL
+    nationality_no integer NOT NULL,
+    CONSTRAINT "personTypeCheck" CHECK (((person_type)::text = ANY ((ARRAY['Player'::character varying, 'Coach'::character varying, 'Referee'::character varying, 'Fan'::character varying])::text[])))
 );
 
 CREATE SEQUENCE public."Person_person_no_seq"
@@ -1044,6 +1088,7 @@ INSERT INTO public."Card" VALUES (267, 107, 125, 38, 'Yellow');
 INSERT INTO public."Card" VALUES (268, 108, 411, 22, 'Yellow');
 INSERT INTO public."Card" VALUES (269, 108, 246, 51, 'Yellow');
 INSERT INTO public."Card" VALUES (270, 108, 244, 65, 'Red');
+INSERT INTO public."Card" VALUES (271, 127, 458, 60, 'Red');
 
 INSERT INTO public."Coach" VALUES (9, 1, 'Head Coach', 'UEFA Pro');
 INSERT INTO public."Coach" VALUES (10, 2, 'Head Coach', 'UEFA Pro');
@@ -1855,6 +1900,28 @@ INSERT INTO public."MatchPlayer" VALUES (1, 215, true, 90, 0, 0, 1, 16);
 INSERT INTO public."MatchPlayer" VALUES (1, 216, true, 90, 0, 0, 1, 16);
 INSERT INTO public."MatchPlayer" VALUES (1, 217, true, 90, 0, 0, 1, 16);
 INSERT INTO public."MatchPlayer" VALUES (1, 218, true, 90, 0, 0, 1, 16);
+INSERT INTO public."MatchPlayer" VALUES (132, 573, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 296, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 299, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 298, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 575, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 302, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 305, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 303, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 304, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 576, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 577, true, 90, 0, 0, 1, 24);
+INSERT INTO public."MatchPlayer" VALUES (132, 558, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 263, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 265, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 269, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 559, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 562, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 272, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 271, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 273, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 561, true, 90, 0, 0, 1, 21);
+INSERT INTO public."MatchPlayer" VALUES (132, 268, true, 90, 0, 0, 1, 21);
 INSERT INTO public."MatchPlayer" VALUES (2, 76, true, 90, 0, 0, 1, 4);
 INSERT INTO public."MatchPlayer" VALUES (2, 77, true, 90, 0, 0, 1, 4);
 INSERT INTO public."MatchPlayer" VALUES (2, 78, true, 90, 0, 0, 1, 4);
@@ -4356,7 +4423,6 @@ INSERT INTO public."MatchReferee" VALUES (127, 446, 'Assistant Referee 2');
 INSERT INTO public."MatchReferee" VALUES (127, 451, 'Main Referee');
 
 INSERT INTO public."Person" VALUES (3, 'Samuel Tayework', 'Tessera', NULL, 'Coach', 56);
-INSERT INTO public."Person" VALUES (8, 'Brian', 'Mbuemo', NULL, 'player', 2);
 INSERT INTO public."Person" VALUES (2, 'Bruno', 'Fernandes', NULL, 'Player', 41);
 INSERT INTO public."Person" VALUES (9, 'Mauricio', 'Pochetino', NULL, 'Coach', 61);
 INSERT INTO public."Person" VALUES (10, 'Marko', 'Nikolić', '1979-07-20', 'Coach', 47);
@@ -4989,8 +5055,9 @@ INSERT INTO public."Person" VALUES (636, 'Thomas', 'Partey', '1993-06-13', 'Play
 INSERT INTO public."Person" VALUES (637, 'Georges', 'Mikautadze', '2000-10-31', 'Player', 19);
 INSERT INTO public."Person" VALUES (638, 'Zeki', 'Ahmed', '2004-11-15', 'Player', 56);
 INSERT INTO public."Person" VALUES (642, 'Abebe', 'Mola', '2001-05-12', 'Fan', 1);
-INSERT INTO public."Person" VALUES (646, 'Kebede', 'Mola', '2001-05-12', 'fan', 1);
 INSERT INTO public."Person" VALUES (648, 'Sami', 'Man', NULL, 'Fan', 56);
+INSERT INTO public."Person" VALUES (8, 'Brian', 'Mbuemo', NULL, 'Player', 2);
+INSERT INTO public."Person" VALUES (646, 'Kebede', 'Mola', '2001-05-12', 'Fan', 1);
 
 INSERT INTO public."Player" VALUES (8, 4, 170);
 INSERT INTO public."Player" VALUES (2, 3, 179);
@@ -5602,7 +5669,7 @@ INSERT INTO public."Season" VALUES (8, '2024-2025', false);
 INSERT INTO public."Season" VALUES (9, '2027-2028', false);
 INSERT INTO public."Season" VALUES (12, '2019-2020', false);
 INSERT INTO public."Season" VALUES (2, '2025-2026', false);
-INSERT INTO public."Season" VALUES (1, '2026-2027', true);
+INSERT INTO public."Season" VALUES (1, '2026-2027', false);
 
 INSERT INTO public."SeasonPlayer" VALUES (1, 1, 2, 10);
 INSERT INTO public."SeasonPlayer" VALUES (1, 1, 8, 18);
@@ -6301,7 +6368,7 @@ INSERT INTO public."Team" VALUES (2, 'AEK Athens', 2, 22);
 
 INSERT INTO public."Ticket" VALUES (2, 115, 648, 'VIP-12', 85.00);
 
-SELECT pg_catalog.setval('public."Card_card_no_seq"', 270, true);
+SELECT pg_catalog.setval('public."Card_card_no_seq"', 271, true);
 
 SELECT pg_catalog.setval('public."Country_Country_no_seq"', 201, true);
 
@@ -6396,6 +6463,9 @@ ALTER TABLE ONLY public."Stage"
     ADD CONSTRAINT "stagePK" PRIMARY KEY (stage_no);
 
 ALTER TABLE ONLY public."Team"
+    ADD CONSTRAINT "teamNameUnique" UNIQUE (team_name);
+
+ALTER TABLE ONLY public."Team"
     ADD CONSTRAINT "teamPK" PRIMARY KEY (team_no);
 
 ALTER TABLE ONLY public."Ticket"
@@ -6425,6 +6495,8 @@ CREATE TRIGGER "matchPlayerConsistencyTrigger" BEFORE INSERT OR UPDATE ON public
 CREATE TRIGGER "matchPlayerLockTrigger" BEFORE INSERT OR DELETE OR UPDATE ON public."MatchPlayer" FOR EACH ROW EXECUTE FUNCTION public."checkSeasonNotFinalized"();
 
 CREATE TRIGGER "matchRefereeLockTrigger" BEFORE INSERT OR DELETE OR UPDATE ON public."MatchReferee" FOR EACH ROW EXECUTE FUNCTION public."checkSeasonNotFinalized"();
+
+CREATE TRIGGER "matchTeamsInSeasonTrigger" BEFORE INSERT OR UPDATE OF season_no, home_team_no, away_team_no ON public."Match" FOR EACH ROW EXECUTE FUNCTION public."checkMatchTeamsInSeason"();
 
 CREATE CONSTRAINT TRIGGER "personSubtypeTrigger" AFTER INSERT OR UPDATE ON public."Person" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public."checkPersonHasSubtype"();
 

@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Admin Sign In";
+    ViewData["Title"] = "Yönetici Girişi";
     string? returnUrl = ViewBag.ReturnUrl;
 }
 
@@ -9,7 +9,7 @@
             <div class="surface-header">
                 <h1 class="surface-title">
                     <svg class="icon"><use href="#icon-lock" /></svg>
-                    Admin Console Sign In
+                    Yönetim Paneli Girişi
                 </h1>
             </div>
             <div class="surface-body">
@@ -18,17 +18,17 @@
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
 
                     <div class="mb-3">
-                        <label class="form-label">Username</label>
+                        <label class="form-label">Kullanıcı Adı</label>
                         <input type="text" name="username" class="form-control" autocomplete="username" required autofocus />
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label">Password</label>
+                        <label class="form-label">Şifre</label>
                         <input type="password" name="password" class="form-control" autocomplete="current-password" required />
                     </div>
 
-                    <button type="submit" class="btn btn-dark w-100 mb-2">Sign In</button>
-                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100">Return to Fans Portal</a>
+                    <button type="submit" class="btn btn-dark w-100 mb-2">Giriş Yap</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100">Taraftar Portalına Dön</a>
                 </form>
             </div>
         </div>

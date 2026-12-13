@@ -1,45 +1,57 @@
 @model ChampionsLeague.Models.MatchCenterViewModel
+@using System.Globalization
 
 @{
-    ViewData["Title"] = $"{Model.Match.HomeTeamName} vs {Model.Match.AwayTeamName}";
+    ViewData["Title"] = $"{Model.Match.HomeTeamName} - {Model.Match.AwayTeamName}";
+    var tr = new CultureInfo("tr-TR");
     var canBook = !Model.Match.IsPlayed && Model.Match.MatchDatetime > DateTime.Now;
+
+    string TrGoalType(string gt) => gt switch
+    {
+        "Normal" => "Normal Gol",
+        "Penalty" => "Penaltı",
+        "Set-piece" => "Duran Top",
+        "Own-goal" => "Kendi Kalesine",
+        _ => gt
+    };
 
     var timeline = new List<(int Minute, string Kind, string Title, string Subtitle, string TeamName, int PersonNo)>();
     foreach (var g in Model.Goals)
     {
+        var gtLabel = TrGoalType(g.GoalType);
         var sub = string.IsNullOrEmpty(g.AssistPlayerName)
-            ? g.GoalType
-            : $"{g.GoalType} · Assist: {g.AssistPlayerName}";
+            ? gtLabel
+            : $"{gtLabel} · Asist: {g.AssistPlayerName}";
         timeline.Add((g.GoalMinute, "goal", g.ScorerName, sub, g.TeamName, g.ScorerPersonNo));
     }
     foreach (var c in Model.Cards)
     {
-        var kind = c.CardType.Equals("Red", StringComparison.OrdinalIgnoreCase) ? "red" : "yellow";
-        timeline.Add((c.CardMinute, kind, c.PlayerName, $"{c.CardType} card", c.TeamName, c.PersonNo));
+        var isRed = c.CardType.Equals("Red", StringComparison.OrdinalIgnoreCase);
+        timeline.Add((c.CardMinute, isRed ? "red" : "yellow", c.PlayerName, isRed ? "Kırmızı kart" : "Sarı kart", c.TeamName, c.PersonNo));
     }
     var orderedTimeline = timeline.OrderBy(e => e.Minute).ToList();
 }
 
 <div class="fan-breadcrumb">
-    <a asp-action="Index">Matches</a>
+    <a asp-action="Index">Maçlar</a>
     <span>/</span>
     <span>@Model.Match.SeasonName</span>
     <span>/</span>
     <span>@Model.Match.StageName</span>
 </div>
 
-<section class="fan-scoreboard" aria-label="Match scoreboard">
+<section class="fan-scoreboard" aria-label="Maç skoru">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <span class="fan-kicker" style="color: rgba(255,255,255,0.72);">
             @Model.Match.SeasonName &middot; @Model.Match.StageName &middot; @Model.Match.StadiumName
         </span>
         @if (Model.Match.IsPlayed)
         {
-            <span class="fan-ft-badge">Full time</span>
+            <span class="fan-ft-badge">Maç Sonucu</span>
         }
         else
         {
-            <span class="fan-kicker" style="color: var(--pop);">Upcoming kickoff</span>
+            <span class="fan-kicker" style="color: var(--pop);">Yaklaşan Maç</span>
         }
     </div>
 
@@ -60,7 +72,7 @@
                 <div class="fan-scoreboard-time">@Model.Match.MatchDatetime.ToString("HH:mm")</div>
             }
             <div class="text-center mt-2 tabular" style="font-size: 13px; color: rgba(255,255,255,0.75);">
-                @Model.Match.MatchDatetime.ToString("dddd, dd MMM yyyy")
+                @Model.Match.MatchDatetime.ToString("dddd, dd MMM yyyy", tr)
             </div>
         </div>
 
@@ -73,23 +85,23 @@
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3" style="border-top: 1px solid rgba(255,255,255,0.16);">
         <span class="tabular" style="font-size: 14px; color: rgba(255,255,255,0.78);">
-            @Model.Match.TicketsSold.ToString("N0") / @Model.Match.StadiumCapacity.ToString("N0") seats sold
+            @Model.Match.TicketsSold.ToString("N0") / @Model.Match.StadiumCapacity.ToString("N0") bilet satıldı
         </span>
         <div class="d-flex flex-wrap gap-2">
             @if (canBook)
             {
                 <a asp-controller="Tickets" asp-action="Buy" asp-route-matchNo="@Model.Match.MatchNo" class="fan-btn fan-btn-sm fan-btn-primary">
-                    Get tickets
+                    Bilet al
                 </a>
             }
-            <a asp-action="Index" class="fan-btn fan-btn-sm fan-btn-on-brand">All matches</a>
+            <a asp-action="Index" class="fan-btn fan-btn-sm fan-btn-on-brand">Tüm maçlar</a>
         </div>
     </div>
 </section>
 
-<section class="fan-section" aria-label="Line-ups">
+<section class="fan-section" aria-label="Kadrolar">
     <div class="fan-section-head">
-        <h2 class="fan-section-title">Line-ups</h2>
+        <h2 class="fan-section-title">Kadrolar</h2>
     </div>
 
     <div class="row g-4">
@@ -97,7 +109,7 @@
             <div class="fan-card fan-card-body h-100">
                 <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
                     <h3 class="fan-entity-title">@Model.Match.HomeTeamName</h3>
-                    <span class="fan-kicker tabular">@Model.HomeLineup.Count players</span>
+                    <span class="fan-kicker tabular">@Model.HomeLineup.Count oyuncu</span>
                 </div>
 
                 @if (Model.HomeLineup.Count > 0)
@@ -109,7 +121,7 @@
                                 <span class="fan-shirt-num" style="font-size: 32px; -webkit-text-stroke: 1.5px var(--brand); min-width: 36px;">@p.ShirtNumber</span>
                                 <div>
                                     <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold" style="color: var(--ink);">@p.PlayerName</a>
-                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "Starter" : "Sub")</div>
+                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "İlk 11" : "Yedek")</div>
                                 </div>
                             </div>
                             <div class="text-end tabular" style="font-size: 14px; color: var(--muted);">
@@ -128,7 +140,7 @@
                 }
                 else
                 {
-                    <div class="py-4" style="color: var(--muted);">Starting line-up hasn't been announced yet.</div>
+                    <div class="py-4" style="color: var(--muted);">İlk 11 henüz açıklanmadı.</div>
                 }
             </div>
         </div>
@@ -137,7 +149,7 @@
             <div class="fan-card fan-card-body h-100">
                 <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
                     <h3 class="fan-entity-title">@Model.Match.AwayTeamName</h3>
-                    <span class="fan-kicker tabular">@Model.AwayLineup.Count players</span>
+                    <span class="fan-kicker tabular">@Model.AwayLineup.Count oyuncu</span>
                 </div>
 
                 @if (Model.AwayLineup.Count > 0)
@@ -149,7 +161,7 @@
                                 <span class="fan-shirt-num" style="font-size: 32px; -webkit-text-stroke: 1.5px var(--brand); min-width: 36px;">@p.ShirtNumber</span>
                                 <div>
                                     <a asp-controller="Players" asp-action="Details" asp-route-id="@p.PersonNo" class="fw-semibold" style="color: var(--ink);">@p.PlayerName</a>
-                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "Starter" : "Sub")</div>
+                                    <div class="fan-kicker">@p.PositionName &middot; @(p.IsStarter ? "İlk 11" : "Yedek")</div>
                                 </div>
                             </div>
                             <div class="text-end tabular" style="font-size: 14px; color: var(--muted);">
@@ -168,20 +180,20 @@
                 }
                 else
                 {
-                    <div class="py-4" style="color: var(--muted);">Starting line-up hasn't been announced yet.</div>
+                    <div class="py-4" style="color: var(--muted);">İlk 11 henüz açıklanmadı.</div>
                 }
             </div>
         </div>
     </div>
 </section>
 
-<section class="fan-section" aria-label="Match timeline and officials">
+<section class="fan-section" aria-label="Maç akışı ve hakemler">
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="fan-card fan-card-body h-100">
                 <div class="d-flex justify-content-between align-items-baseline pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
-                    <h2 class="fan-entity-title">Match timeline</h2>
-                    <span class="fan-kicker tabular">@Model.Goals.Count goals &middot; @Model.Cards.Count cards</span>
+                    <h2 class="fan-entity-title">Maç Akışı</h2>
+                    <span class="fan-kicker tabular">@Model.Goals.Count gol &middot; @Model.Cards.Count kart</span>
                 </div>
 
                 @if (orderedTimeline.Count > 0)
@@ -210,7 +222,7 @@
                 }
                 else
                 {
-                    <div class="py-4" style="color: var(--muted);">No goals or cards yet in this match.</div>
+                    <div class="py-4" style="color: var(--muted);">Bu maçta henüz gol veya kart kaydı yok.</div>
                 }
             </div>
         </div>
@@ -218,7 +230,7 @@
         <div class="col-lg-4">
             <div class="fan-card fan-card-body h-100">
                 <div class="pb-3 mb-2" style="border-bottom: 2px solid var(--brand);">
-                    <h2 class="fan-entity-title">Match officials</h2>
+                    <h2 class="fan-entity-title">Hakemler</h2>
                 </div>
 
                 @if (Model.Referees.Count > 0)
@@ -236,7 +248,7 @@
                 }
                 else
                 {
-                    <div class="py-4" style="color: var(--muted);">Officials haven't been assigned yet.</div>
+                    <div class="py-4" style="color: var(--muted);">Bu maça henüz hakem atanmadı.</div>
                 }
             </div>
         </div>
